@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>글로벌 상장사 데이터 스크리너</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 스크리너형 화면: 검은 머리 막대(국가 메뉴) → 시장 띠 → 안내 띠 → 제목·건수 → 빠른 조건 칩 → 필터 → 탭별 표 → 상세 서랍 */
+:root{color-scheme:light;--ink:#1a1a1a;--sub:#5b636e;--line:#e1e4e8;--chip:#d4d9df;--blue:#1256a0;--blue2:#0f4c8f;--bar:#212121;--red:#d91400;--down:#0f5fd7;--soft:#f6f7f9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 "Pretendard","Noto Sans KR",Arial,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+a{color:var(--blue)}
+/* 머리 막대 */
+.top{background:var(--bar);color:#fff}
+.top .in{max-width:1640px;margin:0 auto;padding:0 24px}
+.r1{height:62px;display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:baseline;gap:6px;white-space:nowrap;font-weight:800;font-size:1.35rem;letter-spacing:-.03em}
+.brand i{font-style:normal;color:#9fc6ff}.brand small{font-size:.72rem;font-weight:600;color:#b8bec6;letter-spacing:0}
+.hs{flex:1;max-width:700px;height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:4px;background:#fff;color:#333}
+.hs svg{flex:none}.hs input{flex:1;height:100%;border:0;outline:0;background:transparent;font-size:.92rem}
+.hs kbd{font:600 .7rem/1 inherit;color:#666;border:1px solid #ccc;border-radius:3px;padding:3px 5px}
+.snap{margin-left:auto;white-space:nowrap;font-size:.78rem;color:#c9ced5}.snap b{color:#fff;font-weight:650}
+.r2{height:44px;display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none}
+.r2 button{flex:none;height:44px;padding:0 13px;border:0;background:transparent;color:#fff;font-size:.88rem;font-weight:700;white-space:nowrap;position:relative}
+.r2 button:hover{color:#9fc6ff}
+.r2 button[aria-selected=true]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:3px;background:#5aa2ff;border-radius:2px 2px 0 0}
+.r2 .sep{width:1px;height:18px;background:#555;margin:0 10px;flex:none}
+.r2 .v{font-weight:600;color:#d5dae0}
+/* 시장 띠 */
+.strip{border-bottom:1px solid var(--line);background:#fafbfc}
+.strip .in{max-width:1640px;margin:0 auto;padding:0 24px;display:flex;overflow-x:auto;scrollbar-width:thin}
+.strip button{height:32px;padding:0 11px;border:0;border-right:1px solid var(--line);background:transparent;color:#555;font-size:.8rem;white-space:nowrap}
+.strip button:first-child{border-left:1px solid var(--line)}
+.strip button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:750;box-shadow:inset 0 -2px 0 var(--ink)}
+.info{background:var(--blue2);color:#fff;font-size:.84rem;text-align:center;padding:10px 20px}
+.info b{font-weight:750}
+/* 본문 */
+.page{max-width:1640px;margin:0 auto;padding:34px 24px 60px}
+.ttl{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ttl h1{margin:0;font-size:1.65rem;font-weight:750;letter-spacing:-.03em}
+.ttl .found{margin-left:auto;color:var(--blue);font-size:.88rem;font-weight:700}
+.btn{height:40px;padding:0 20px;border:1px solid var(--blue);border-radius:4px;background:#fff;color:var(--blue);font-size:.9rem;font-weight:700}
+.btn.pri{background:var(--blue);color:#fff}
+.btn:hover{filter:brightness(.95)}
+.chips{display:flex;gap:10px;margin:22px 0 4px;padding-bottom:12px;overflow-x:auto;scrollbar-width:thin}
+.chip{flex:none;height:40px;display:flex;align-items:center;gap:9px;padding:0 16px;border:1px solid var(--chip);border-radius:999px;background:#fff;font-size:.92rem;font-weight:600;white-space:nowrap}
+.chip .k{color:var(--red);font-weight:750;font-variant-numeric:tabular-nums}
+.chip[aria-pressed=true]{border-color:var(--blue);background:#eef5ff;color:var(--blue)}
+.chip:hover{border-color:#8fa6c2}
+.fh{display:flex;align-items:center;gap:14px;margin:22px 0 14px}
+.fh h2{margin:0;font-size:1.1rem;font-weight:750}
+.applied{height:34px;display:flex;align-items:center;gap:8px;padding:0 6px 0 14px;border-radius:999px;background:var(--soft);font-size:.85rem;color:#444}
+.applied b{min-width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#c3c8ce;color:#fff;font-size:.72rem}
+.applied.on b{background:var(--blue)}
+.reset{border:0;background:none;color:var(--blue);font-size:.84rem;font-weight:650;padding:0}
+.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:.82rem;font-weight:650;color:#333}
+.fl select{height:42px;padding:0 12px;border:1px solid var(--chip);border-radius:4px;background:#fff;font-size:15px;color:#333}
+/* 표 */
+.tbar{display:flex;align-items:flex-end;gap:10px;margin-top:30px;border-bottom:1px solid var(--line)}
+.cty{height:40px;display:flex;align-items:center;gap:6px;padding:0 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:4px;background:#fff;font-size:.86rem;font-weight:700;box-shadow:0 1px 3px rgb(0 0 0/.06);white-space:nowrap}
+.ttabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1}
+.ttabs button{height:44px;padding:0 13px;border:0;background:none;color:#333;font-size:.92rem;white-space:nowrap;position:relative}
+.ttabs button[aria-selected=true]{color:var(--blue);font-weight:750}
+.ttabs button[aria-selected=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:3px;background:var(--blue)}
+.dl{width:40px;height:40px;margin-bottom:6px;display:grid;place-items:center;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--blue)}
+.tw{overflow:auto;max-height:calc(100vh - 120px);border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:.9rem}
+thead th{position:sticky;top:0;z-index:3;height:60px;padding:6px 14px;background:#fff;border-bottom:2px solid #d9dde2;font-size:.8rem;font-weight:750;color:#222;text-align:left;white-space:nowrap;vertical-align:middle}
+thead th.s{cursor:pointer;user-select:none}
+thead th .ar{display:inline-flex;flex-direction:column;margin-left:5px;vertical-align:middle;line-height:0;gap:1px}
+thead th .ar i{width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent}
+thead th .ar i:first-child{border-bottom:5px solid #b7bdc5}thead th .ar i:last-child{border-top:5px solid #b7bdc5}
+thead th[aria-sort=ascending] .ar i:first-child{border-bottom-color:#222}
+thead th[aria-sort=descending] .ar i:last-child{border-top-color:#222}
+td{height:46px;padding:4px 14px;border-bottom:1px solid #eceef1;white-space:nowrap;background:#fff}
+tbody tr{cursor:pointer}tbody tr:hover td{background:#f5f8fc}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+th.num{text-align:right}
+.rk{width:44px;color:#777;font-size:.8rem;text-align:right;padding-right:6px}
+.st{position:sticky;left:0;z-index:1;box-shadow:inset -1px 0 0 #e6e8eb}
+thead th.st{z-index:4}
+.co{display:flex;align-items:center;gap:12px}
+.co .tk{min-width:72px;font-weight:750;color:#111}
+.co .nm{max-width:240px;overflow:hidden;text-overflow:ellipsis;color:#333}
+.flag{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#eef1f5;color:#556;font-size:.6rem;font-weight:800}
+.up{color:var(--red)}.dn{color:var(--down)}.dim{color:#aab1ba}
+.yes{color:#0a7a3e;font-weight:800}.no{color:#c23a2b;font-weight:800}
+.mc{font-weight:700}
+td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;color:var(--sub);font-size:.86rem}
+.pager div{display:flex;gap:6px}
+.pager button{min-width:40px;height:36px;padding:0 10px;border:1px solid var(--chip);border-radius:4px;background:#fff}
+.pager button:disabled{opacity:.35;cursor:default}
+.foot{margin-top:6px;color:var(--sub);font-size:.78rem;line-height:1.7}
+.empty{padding:50px 10px;text-align:center;color:var(--sub)}
+.load{padding:120px 20px;text-align:center;color:var(--sub);font-size:.95rem}
+/* 수집 현황·설명 */
+.sec2 h2{margin:34px 0 12px;font-size:1.15rem;font-weight:750}
+.covgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px 36px}
+.frow{display:grid;grid-template-columns:130px minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:.86rem}
+.frow .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.track{height:12px;border-radius:2px;background:#eef0f3;overflow:hidden}.fill{height:100%;background:var(--blue)}
+.fill.low{background:#e3a008}.fill.none{background:#d4462f}
+.mx td,.mx th{text-align:right}.mx td:nth-child(-n+2),.mx th:nth-child(-n+2){text-align:left}
+.mx tr.tot td{font-weight:750;background:var(--soft)}.zero{color:#b9bfc7}
+.mx tbody tr{cursor:default}
+.notes ul{margin:0;padding-left:18px;line-height:1.85;color:#333;font-size:.92rem}
+/* 상세 서랍 */
+.scrim{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.32)}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:41;width:min(520px,100%);overflow:auto;background:#fff;box-shadow:-8px 0 30px rgb(0 0 0/.18);padding:0 0 30px}
+.dh{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;gap:12px;padding:20px 22px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;font-size:1.35rem;letter-spacing:-.02em}
+.dh p{margin:4px 0 0;color:var(--sub);font-size:.84rem}
+.dh .x{margin-left:auto;width:36px;height:36px;border:1px solid var(--line);border-radius:4px;background:#fff;font-size:1.1rem}
+.ds{padding:0 22px}
+.ds h3{margin:22px 0 10px;font-size:.95rem;font-weight:750}
+.kv{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.kv div{padding:10px 2px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:.86rem}
+.kv div:nth-child(odd){padding-right:14px}.kv div:nth-child(even){padding-left:14px;border-left:1px solid var(--line)}
+.kv dt{color:var(--sub)}.kv dd{margin:0;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.kv .w{grid-column:span 2;border-left:0!important;padding-left:2px!important}
+.mini{width:100%;font-size:.84rem}
+.mini th{position:static;height:36px;padding:4px 8px;font-size:.76rem;background:var(--soft);border-bottom:1px solid var(--line)}
+.mini td{height:36px;padding:4px 8px}.mini tbody tr{cursor:default}.mini tbody tr:hover td{background:#fff}
+[hidden]{display:none!important}
+@media(max-width:1000px){.fgrid{grid-template-columns:1fr 1fr}.snap{display:none}}
+@media(max-width:640px){.r1{height:auto;flex-wrap:wrap;gap:10px;padding:12px 0}.hs{order:3;flex-basis:100%;max-width:none}.top .in,.strip .in,.page{padding-left:14px;padding-right:14px}
+ .fgrid{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.kv div{padding:10px 2px!important;border-left:0!important}.ttl h1{font-size:1.35rem}.ttl .found{margin-left:0}.co .nm{max-width:120px}.hs kbd{display:none}.info{font-size:.78rem}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <div class="r1">
+      <div class="brand">GlobalEquity<i>.data</i> <small>상장사 수집 데이터</small></div>
+      <label class="hs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="fq" type="search" placeholder="기업명, 티커 검색…" aria-label="기업명·티커 검색"><kbd>/</kbd></label>
+      <div class="snap">수집 기준일 <b>2026-12-06</b></div>
+    </div>
+    <nav class="r2" aria-label="국가와 보기">
+      <button data-c="ALL" aria-selected="true">전체</button>
+      <button data-c="US" aria-selected="false">미국</button>
+      <button data-c="JP" aria-selected="false">일본</button>
+      <button data-c="KR" aria-selected="false">한국</button>
+      <button data-c="CN" aria-selected="false">중국</button>
+      <span class="sep"></span>
+      <button class="v" data-v="data" aria-selected="true">스크리너</button>
+      <button class="v" data-v="matrix" aria-selected="false">수집 현황</button>
+      <button class="v" data-v="notes" aria-selected="false">데이터 설명</button>
+    </nav>
+  </div>
+</header>
+<div class="strip"><div class="in" id="strip"></div></div>
+<div class="info">미국·일본·한국·중국 상장 보통주 <b id="itot">—</b>개 · 금액은 각 회사의 보고 통화 그대로 · 없는 값은 0으로 채우지 않고 <b>—</b>로 표시</div>
+
+<main class="page">
+  <div id="loading" class="load">데이터를 불러오는 중…</div>
+
+  <section id="data" hidden>
+    <div class="ttl">
+      <h1 id="h1">상장사 스크리너</h1>
+      <span class="found">기업 <span id="cnt">0</span>개 발견</span>
+      <button class="btn" id="csv">CSV 저장</button>
+      <button class="btn pri" id="rst">조건 초기화</button>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="빠른 조건"></div>
+
+    <div class="fh"><h2>필터</h2><span class="applied" id="ap">적용된 필터 <b id="apn">0</b></span></div>
+    <div class="fgrid">
+      <label class="fl">시장<select id="fb"></select></label>
+      <label class="fl">시가총액(원화 환산)<select id="fm">
+        <option value="ALL">전체</option><option value="A">10조 원 이상</option><option value="B">1조~10조 원</option>
+        <option value="C">1천억~1조 원</option><option value="D">1천억 원 미만</option><option value="X">시가총액 없음</option></select></label>
+      <label class="fl">매출 증감(최근 결산, 전년 대비)<select id="fg">
+        <option value="ALL">전체</option><option value="A">+20% 이상</option><option value="B">0~+20%</option>
+        <option value="C">감소</option><option value="X">계산 불가</option></select></label>
+      <label class="fl">수집 상태<select id="fs">
+        <option value="ALL">전체</option><option value="ANN">연간 재무 있음</option><option value="NOANN">연간 재무 없음</option>
+        <option value="TTM">최근 12개월 있음</option><option value="NOTTM">최근 12개월 없음</option><option value="NOPX">시세·시총 없음</option></select></label>
+    </div>
+
+    <div class="tbar">
+      <span class="cty" id="ctyl">전체</span>
+      <div class="ttabs" role="tablist" aria-label="표 항목" id="ttabs">
+        <button role="tab" data-t="ov" aria-selected="true">개요</button>
+        <button role="tab" data-t="pl" aria-selected="false">손익</button>
+        <button role="tab" data-t="cf" aria-selected="false">현금흐름</button>
+        <button role="tab" data-t="bs" aria-selected="false">재무상태</button>
+        <button role="tab" data-t="tt" aria-selected="false">최근 12개월</button>
+        <button role="tab" data-t="ck" aria-selected="false">수집 현황</button>
+      </div>
+      <button class="dl" id="csv2" aria-label="보이는 표를 CSV로 저장" title="CSV 저장"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg></button>
+    </div>
+    <div class="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table><div class="empty" id="none" hidden>조건에 맞는 기업이 없습니다.</div></div>
+    <div class="pager"><span id="pinfo"></span><div><button id="pf" aria-label="처음">«</button><button id="pp" aria-label="이전 쪽">‹</button><button id="pn" aria-label="다음 쪽">›</button></div></div>
+    <p class="foot">금액은 각 회사의 보고 통화(달러·엔·원·위안) 그대로입니다. 금액 열 정렬은 통화가 섞여도 비교되도록 시가총액에서 구한 환율로 원화 환산해 정렬합니다(계산값).<br>
+      매출 증감·영업이익률·순이익률·부채비율은 수집한 값으로 계산한 값입니다. 행을 누르면 3개 연도 수치가 나옵니다.</p>
+  </section>
+
+  <section id="matrix" hidden class="sec2">
+    <h1 id="mh1" style="margin:0;font-size:1.65rem;letter-spacing:-.03em">수집 현황</h1>
+    <h2 id="ctitle">항목별 수집률</h2>
+    <div class="covgrid" id="cov"></div>
+    <p class="foot">보통주 중 최근 결산 연도에 해당 값이 있는 회사의 비율입니다.</p>
+    <h2 id="mxt">시장별 수집 수</h2>
+    <div class="tw" style="max-height:none"><table class="mx"><thead id="mxh"></thead><tbody id="mxb"></tbody></table></div>
+    <p class="foot">값을 확보한 회사 수입니다. 0은 아직 수집하지 않은 항목입니다.</p>
+  </section>
+
+  <section id="notes" hidden class="sec2 notes">
+    <h1 style="margin:0;font-size:1.65rem;letter-spacing:-.03em">데이터 설명</h1>
+    <h2>출처와 국가별 비고</h2>
+    <ul>
+      <li><b>미국</b>: SEC XBRL 공시. 상장 6,005종목 중 ETF·우선주 등을 뺀 보통주 4,998사. 매출총이익·총차입금은 회사마다 태그가 달라 공백이 큽니다.</li>
+      <li><b>일본</b>: EDINET 공시. 2024년 4월 이후 분기보고서가 폐지돼 최근 12개월 실적은 반기 기준입니다. 총차입금은 아직 수집하지 않았습니다.</li>
+      <li><b>한국</b>: DART 공시. 최근 12개월 실적은 분기 기준이며 407사만 확보했습니다.</li>
+      <li><b>중국</b>: 연간 재무만 있고 분기·과거 연도는 아직 수집하지 않았습니다.</li>
+      <li>시세는 2026-12-03 전후 종가, 시가총액 원화 환산은 같은 날 환율 기준입니다.</li>
+    </ul>
+    <h2>값 읽는 법</h2>
+    <ul>
+      <li>모든 금액은 회사가 보고한 통화 그대로입니다. 원화로 바꾼 것은 시가총액뿐입니다.</li>
+      <li>매출 증감은 최근 결산 연도 매출을 바로 전 연도와 비교한 계산값입니다. 영업이익률·순이익률은 매출 대비, 부채비율은 총부채÷자본입니다.</li>
+      <li>설비투자는 지출을 양수로 적었습니다. 잉여현금흐름은 원천에 있는 값이며, 없으면 비워 두었습니다.</li>
+      <li>상승·플러스는 빨간색, 하락·마이너스는 파란색입니다.</li>
+      <li>없는 값은 0으로 채우지 않고 —로 둡니다.</li>
+    </ul>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dname"></aside>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CN = {US:'미국', JP:'일본', KR:'한국', CN:'중국'}, ORD = {US:0, JP:1, KR:2, CN:3};
+const nf = new Intl.NumberFormat('ko-KR');
+const last = (a) => a ? a[a.length - 1] : null;
+const prev = (a) => a && a.length > 1 ? a[a.length - 2] : null;
+const SYM = {USD:'$', JPY:'¥', KRW:'₩', CNY:'CN¥', HKD:'HK$'};
+function money(m, cur) { // m: 백만 단위
+  if (m == null) return '—';
+  const v = m * 1e6, a = Math.abs(v), s = v < 0 ? '−' : '';
+  if (cur === 'KRW') return a >= 1e12 ? s + (a / 1e12).toFixed(2) + '조' : s + nf.format(Math.round(a / 1e8)) + '억';
+  if (cur === 'JPY') return a >= 1e12 ? s + (a / 1e12).toFixed(2) + '조엔' : s + nf.format(Math.round(a / 1e8)) + '억엔';
+  if (cur === 'CNY') return a >= 1e8 ? s + nf.format(Math.round(a / 1e8)) + '억위안' : s + nf.format(Math.round(a / 1e4)) + '만위안';
+  const u = cur === 'USD' ? '$' : (cur || '') + ' ';
+  const f2 = (x, d) => x.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+  return a >= 1e9 ? s + u + f2(a / 1e9, 2) + 'B' : s + u + f2(a / 1e6, 1) + 'M';
+}
+const won = (m) => m == null ? '—' : m >= 1e6 ? '₩' + (m / 1e6).toLocaleString('ko-KR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '조' : '₩' + nf.format(Math.round(m / 100)) + '억';
+const price = (r) => r.p == null ? '—' : (SYM[r.cur] || (r.cur || '') + ' ') + r.p.toLocaleString('en-US', {maximumFractionDigits: r.p < 100 ? 2 : 0});
+const pct = (g) => g == null ? '—' : (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g * 100).toFixed(1) + '%';
+const sgn = (v) => v == null ? 'dim' : v < 0 ? 'dn' : '';
+const sgn2 = (v) => v == null ? 'dim' : v > 0 ? 'up' : v < 0 ? 'dn' : '';
+const cur = (r) => r.acur || r.cur;
+const fx = (r) => r.mc != null && r.mcl && (!r.acur || r.acur === r.cur) ? r.mc / r.mcl : null;
+const krw = (r, v) => { const f = fx(r); return v == null || f == null ? null : v * f; };
+const ratio = (a, b) => a == null || b == null || b <= 0 ? null : a / b;
+const L = (r, f) => last(r[f]);
+const growth = (r) => { const a = L(r, 'a_revenue'), b = prev(r.a_revenue); return a != null && b != null && b > 0 ? a / b - 1 : null; };
+const opm = (r) => ratio(L(r, 'a_operating_income'), L(r, 'a_revenue'));
+const npm = (r) => ratio(L(r, 'a_net_income_parent'), L(r, 'a_revenue'));
+const der = (r) => ratio(r.b_total_liabilities, r.b_total_equity);
+const T = (r, k) => r.tt ? r.tt[k] ?? null : null;
+
+// 열 정의: l 머리글, n 숫자 정렬, v(r) 표시 문자열, s(r) 정렬값, c(r) 추가 클래스
+const M = (l, get, signed) => ({l, n: 1, v: (r) => money(get(r), cur(r)), s: (r) => krw(r, get(r)), c: signed ? (r) => sgn(get(r)) : (r) => get(r) == null ? 'dim' : ''});
+const P = (l, get, colored) => ({l, n: 1, v: (r) => pct(get(r)), s: get, c: (r) => colored ? sgn2(get(r)) : sgn(get(r))});
+const CO = {l: '기업', st: 1, v: (r) => r.n, s: (r) => r.n, html: (r) => `<div class="co"><span class="flag">${r.c}</span><span class="tk">${esc(r.t)}</span><span class="nm">${esc(r.n)}</span></div>`, txt: (r) => r.t + ' ' + r.n};
+const FY = {l: '최근 결산', v: (r) => last(r.fy) || '—', s: (r) => last(r.fy), c: (r) => r.fy ? '' : 'dim'};
+const MC = {l: '시가총액', n: 1, v: (r) => won(r.mc), s: (r) => r.mc, c: (r) => r.mc == null ? 'dim' : 'mc'};
+const YN = (l, f) => ({l, v: (r) => f(r) ? '✓' : '✕', s: (r) => f(r) ? 1 : 0, c: (r) => f(r) ? 'yes' : 'no'});
+const COLS = {
+  ov: [CO, {l: '국가', v: (r) => CN[r.c], s: (r) => ORD[r.c]}, {l: '시장', v: (r) => r.b, s: (r) => r.b}, {l: '업종', v: (r) => r.ind || '—', s: (r) => r.ind, c: (r) => r.ind ? '' : 'dim', w: 1},
+    MC, {l: '주가', n: 1, v: price, s: (r) => krw(r, r.p), c: (r) => r.p == null ? 'dim' : ''}, FY, M('매출', (r) => L(r, 'a_revenue')), P('매출 증감', growth, 1)],
+  pl: [CO, FY, M('매출', (r) => L(r, 'a_revenue')), P('매출 증감', growth, 1), M('매출총이익', (r) => r.b_gross_profit), M('영업이익', (r) => L(r, 'a_operating_income'), 1),
+    P('영업이익률', opm), M('지배주주 순이익', (r) => L(r, 'a_net_income_parent'), 1), P('순이익률', npm)],
+  cf: [CO, FY, M('영업현금흐름', (r) => L(r, 'a_cfo'), 1), M('설비투자', (r) => L(r, 'a_capex')), M('잉여현금흐름', (r) => L(r, 'a_fcf'), 1), M('지배주주 순이익', (r) => L(r, 'a_net_income_parent'), 1), MC],
+  bs: [CO, FY, M('총자산', (r) => r.b_total_assets), M('총부채', (r) => r.b_total_liabilities), M('자본', (r) => r.b_total_equity, 1), M('현금', (r) => r.b_cash), M('총차입금', (r) => r.b_total_debt),
+    {l: '부채비율', n: 1, v: (r) => der(r) == null ? '—' : nf.format(Math.round(der(r) * 100)) + '%', s: der, c: (r) => der(r) == null ? 'dim' : ''}],
+  tt: [CO, {l: '합산 기준', v: (r) => r.tt ? r.tt.bs : '—', s: (r) => r.tt && r.tt.bs, c: (r) => r.tt ? '' : 'dim'}, {l: '기준일', v: (r) => r.tt ? r.tt.pe : '—', s: (r) => r.tt && r.tt.pe, c: (r) => r.tt ? '' : 'dim'},
+    M('매출', (r) => T(r, 'rev')), M('영업이익', (r) => T(r, 'op'), 1), M('지배주주 순이익', (r) => T(r, 'ni'), 1), M('영업현금흐름', (r) => T(r, 'cfo'), 1), M('설비투자', (r) => T(r, 'capex')), M('잉여현금흐름', (r) => T(r, 'fcf'), 1)],
+  ck: [CO, {l: '시장', v: (r) => r.b, s: (r) => r.b}, YN('시세·시총', (r) => r.mc != null), YN('연간 재무', (r) => !!r.fy), {l: '매출 연수', n: 1, v: (r) => r.ny ? r.ny + '년' : '—', s: (r) => r.ny, c: (r) => r.ny ? '' : 'dim'},
+    YN('최근 12개월', (r) => !!r.tt), YN('영업현금흐름', (r) => L(r, 'a_cfo') != null), YN('총자산', (r) => r.b_total_assets != null), YN('총차입금', (r) => r.b_total_debt != null)]
+};
+const DEF_SORT = {ov: [4, -1], pl: [2, -1], cf: [2, -1], bs: [2, -1], tt: [3, -1], ck: [0, 1]};
+
+const PRESETS = [
+  ['top', '시가총액 상위', null],
+  ['grow', '매출 성장 +20% 이상', (r) => growth(r) >= 0.2],
+  ['opm', '영업이익률 20% 이상', (r) => opm(r) >= 0.2],
+  ['loss', '영업적자', (r) => L(r, 'a_operating_income') < 0],
+  ['fcfneg', '영업현금흐름 마이너스', (r) => L(r, 'a_cfo') < 0],
+  ['netcash', '현금 > 총차입금', (r) => r.b_cash != null && r.b_total_debt != null && r.b_cash > r.b_total_debt],
+  ['ttm', '최근 12개월 실적 있음', (r) => !!r.tt],
+  ['noann', '연간 재무 없음', (r) => !r.fy],
+];
+const MCB = {ALL: () => true, A: (m) => m >= 1e7, B: (m) => m >= 1e6 && m < 1e7, C: (m) => m >= 1e5 && m < 1e6, D: (m) => m != null && m < 1e5, X: (m) => m == null};
+const GB = {ALL: () => true, A: (g) => g >= 0.2, B: (g) => g != null && g >= 0 && g < 0.2, C: (g) => g != null && g < 0, X: (g) => g == null};
+const FS = {ALL: () => true, ANN: (r) => !!r.fy, NOANN: (r) => !r.fy, TTM: (r) => !!r.tt, NOTTM: (r) => !r.tt, NOPX: (r) => r.mc == null};
+
+let D, country = 'ALL', vw = 'data', tab = 'ov', sortI = 4, sortD = -1, preset = 'top', view = [], page = 0;
+const PER = 50;
+
+function base() {
+  const b = $('fb').value;
+  return D.rows.filter((r) => (country === 'ALL' || r.c === country) && (b === 'ALL' || r.c + '|' + r.b === b));
+}
+function boards() {
+  const keep = $('fb').value, set = {};
+  D.rows.forEach((r) => { if (country === 'ALL' || r.c === country) (set[r.c] ||= new Set()).add(r.b); });
+  const cs = Object.keys(set).sort((a, b) => ORD[a] - ORD[b]);
+  const opts = cs.flatMap((c) => [...set[c]].sort().map((b) => [c + '|' + b, (country === 'ALL' ? CN[c] + ' ' : '') + b]));
+  $('fb').innerHTML = `<option value="ALL">${country === 'ALL' ? '전체 시장' : CN[country] + ' 전체'}</option>` + opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+  $('fb').value = opts.some(([v]) => v === keep) ? keep : 'ALL';
+  $('strip').innerHTML = `<button data-b="ALL">${country === 'ALL' ? '전체 시장' : CN[country] + ' 전체'}</button>` + opts.map(([v, l]) => `<button data-b="${esc(v)}">${esc(l)}</button>`).join('');
+  syncStrip();
+}
+const syncStrip = () => $('strip').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.b === $('fb').value)));
+
+function apply() {
+  const B = base(), q = $('fq').value.trim().toLowerCase();
+  const fm = MCB[$('fm').value], fg = GB[$('fg').value], fs = FS[$('fs').value];
+  const pf = (PRESETS.find((p) => p[0] === preset) || [])[2];
+  const F = B.filter((r) => fm(r.mc) && fg(growth(r)) && fs(r) && (!q || (r.n || '').toLowerCase().includes(q) || String(r.t).toLowerCase().includes(q)));
+  $('chips').innerHTML = PRESETS.map(([k, l, f]) => `<button class="chip" data-p="${k}" aria-pressed="${preset === k}">${l}<span class="k">${nf.format(f ? F.filter(f).length : F.length)}</span></button>`).join('');
+  view = pf ? F.filter(pf) : F;
+  const s = COLS[tab][sortI], d = sortD;
+  const key = view.map((r) => [s.s(r), r]);
+  key.sort((a, b) => { const x = a[0], y = b[0]; if (x == null || x === '') return y == null || y === '' ? 0 : 1; if (y == null || y === '') return -1;
+    return typeof x === 'string' ? d * x.localeCompare(y, 'ko') : d * (x - y); });
+  view = key.map((x) => x[1]);
+  page = 0;
+  $('cnt').textContent = nf.format(view.length);
+  const n = [$('fb').value !== 'ALL', $('fm').value !== 'ALL', $('fg').value !== 'ALL', $('fs').value !== 'ALL', preset !== 'top', !!q].filter(Boolean).length;
+  $('apn').textContent = n; $('ap').classList.toggle('on', n > 0);
+  draw();
+}
+function head() {
+  $('th').innerHTML = '<tr><th class="rk">#</th>' + COLS[tab].map((c, i) => `<th class="s${c.n ? ' num' : ''}${c.st ? ' st' : ''}" data-i="${i}" aria-sort="${i === sortI ? (sortD > 0 ? 'ascending' : 'descending') : 'none'}">${c.l}<span class="ar"><i></i><i></i></span></th>`).join('') + '</tr>';
+}
+function draw() {
+  head();
+  const pages = Math.max(1, Math.ceil(view.length / PER)), part = view.slice(page * PER, page * PER + PER);
+  $('none').hidden = view.length > 0;
+  $('tb').innerHTML = part.map((r, i) => `<tr data-i="${page * PER + i}"><td class="rk">${page * PER + i + 1}</td>` + COLS[tab].map((c) =>
+    `<td class="${c.n ? 'num ' : ''}${c.st ? 'st ' : ''}${c.w ? 'w ' : ''}${c.c ? c.c(r) : ''}"${c.w ? ` title="${esc(c.v(r))}"` : ''}>${c.html ? c.html(r) : esc(c.v(r))}</td>`).join('') + '</tr>').join('');
+  $('pinfo').textContent = view.length ? `${nf.format(page * PER + 1)}–${nf.format(Math.min(view.length, page * PER + PER))} / ${nf.format(view.length)}개` : '';
+  $('pp').disabled = $('pf').disabled = page === 0; $('pn').disabled = page >= pages - 1;
+}
+function csv() {
+  const cols = COLS[tab], q = (s) => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  const lines = [['순위', ...cols.map((c) => c.l), ...(tab === 'ov' ? [] : ['보고 통화'])].map(q).join(',')];
+  view.forEach((r, i) => lines.push([String(i + 1), ...cols.map((c) => String(c.txt ? c.txt(r) : c.v(r))), ...(tab === 'ov' ? [] : [cur(r) || ''])].map(q).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], {type: 'text/csv'}));
+  a.download = `screener_${country.toLowerCase()}_${tab}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const kv = (k, v, w) => `<div${w ? ' class="w"' : ''}><dt>${k}</dt><dd>${esc(v == null || v === '' ? '—' : v)}</dd></div>`;
+function openD(r) {
+  const c = cur(r);
+  let h = `<div class="dh"><div><h2 id="dname">${esc(r.n)}</h2><p>${esc(r.t)} · ${CN[r.c]} ${esc(r.b)}${r.ind ? ' · ' + esc(r.ind) : ''}</p></div><button class="x" id="dx" aria-label="닫기">✕</button></div><div class="ds">`;
+  h += `<h3>기본 정보</h3><dl class="kv">${kv('주가' + (r.pd ? ` (${r.pd})` : ''), price(r))}${kv('보고 통화', c)}${kv('시가총액(원화)', won(r.mc))}${kv('시가총액(현지)', money(r.mcl, r.cur))}
+    ${kv('주식 수', r.sh == null ? null : nf.format(Math.round(r.sh * 1e6)) + '주')}${kv('금융업 여부', r.fin == null ? null : r.fin ? '금융업' : '비금융')}</dl>`;
+  if (r.fy) {
+    const rows = [['매출', 'a_revenue'], ['영업이익', 'a_operating_income'], ['지배주주 순이익', 'a_net_income_parent'], ['영업현금흐름', 'a_cfo'], ['설비투자', 'a_capex'], ['잉여현금흐름', 'a_fcf']];
+    h += `<h3>연간 실적 (결산월, ${esc(c)})</h3><table class="mini"><thead><tr><th>항목</th>${r.fy.map((y) => `<th class="num">${esc(y.slice(0, 7))}</th>`).join('')}</tr></thead><tbody>` +
+      rows.map(([l, k]) => `<tr><td>${l}</td>${r.fy.map((_, i) => { const v = r[k] ? r[k][i] : null; return `<td class="num ${sgn(v)}">${esc(money(v, c))}</td>`; }).join('')}</tr>`).join('') + '</tbody></table>';
+    h += `<h3>재무상태 (${esc(last(r.fy))})</h3><dl class="kv">${kv('총자산', money(r.b_total_assets, c))}${kv('총부채', money(r.b_total_liabilities, c))}${kv('자본', money(r.b_total_equity, c))}${kv('현금', money(r.b_cash, c))}${kv('총차입금', money(r.b_total_debt, c))}${kv('매출총이익', money(r.b_gross_profit, c))}
+      ${kv('영업이익률 (계산)', pct(opm(r)))}${kv('부채비율 (계산)', der(r) == null ? null : nf.format(Math.round(der(r) * 100)) + '%')}</dl>`;
+  } else h += '<h3>연간 실적</h3><p class="foot">연간 재무를 아직 수집하지 못한 회사입니다.</p>';
+  if (r.tt) {
+    const t = r.tt;
+    h += `<h3>최근 12개월 (${esc(t.pe)}까지, ${esc(t.bs)} 합산)</h3><dl class="kv">${kv('매출', money(t.rev, c))}${kv('영업이익', money(t.op, c))}${kv('지배주주 순이익', money(t.ni, c))}${kv('영업현금흐름', money(t.cfo, c))}${kv('설비투자', money(t.capex, c))}${kv('잉여현금흐름', money(t.fcf, c))}</dl>`;
+  }
+  $('drawer').innerHTML = h + '</div>';
+  $('drawer').hidden = $('scrim').hidden = false;
+  $('dx').addEventListener('click', closeD); $('dx').focus();
+}
+function closeD() { $('drawer').hidden = $('scrim').hidden = true; }
+
+function cov() {
+  const B = base(), n = B.length;
+  const has = (f) => B.filter((r) => L(r, f) != null).length, hasb = (f) => B.filter((r) => r[f] != null).length;
+  const items = [['시세·시가총액', B.filter((r) => r.mc != null).length], ['연간 재무', B.filter((r) => r.fy).length], ['최근 12개월', B.filter((r) => r.tt).length], ['매출', has('a_revenue')],
+    ['영업이익', has('a_operating_income')], ['지배주주 순이익', has('a_net_income_parent')], ['영업현금흐름', has('a_cfo')], ['설비투자', has('a_capex')], ['잉여현금흐름', has('a_fcf')],
+    ['매출총이익', hasb('b_gross_profit')], ['총자산', hasb('b_total_assets')], ['자본', hasb('b_total_equity')], ['현금', hasb('b_cash')], ['총차입금', hasb('b_total_debt')], ['매출 3년 이상', B.filter((r) => (r.ny || 0) >= 3).length]];
+  $('cov').innerHTML = items.map(([l, k]) => { const p = n ? k / n * 100 : 0; return `<div class="frow" title="${nf.format(k)} / ${nf.format(n)}개"><span>${l}</span><div class="track"><div class="fill ${p < 20 ? 'none' : p < 60 ? 'low' : ''}" style="width:${p}%"></div></div><span class="n">${Math.round(p)}%</span></div>`; }).join('');
+  const where = country === 'ALL' ? '4개국' : CN[country];
+  $('mh1').textContent = where + ' 수집 현황';
+  $('ctitle').textContent = `항목별 수집률 · 보통주 ${nf.format(n)}개 기준`;
+  const cols = ['상장 종목(시세표)','보통주 기업','연간 재무 수집','시세·시총','매출 3년 연속','매출(최신)','영업이익','지배주주 순이익','영업현금흐름(연간)','설비투자(연간)','분기·반기 현금흐름(TTM)','총자산','자본','현금','매출총이익','총차입금'];
+  $('mxh').innerHTML = '<tr><th>국가</th><th>시장</th>' + cols.map((c) => `<th class="num">${esc(c.replace('(시세표)', '').replace('(TTM)', '').replace('분기·반기 현금흐름', '최근 12개월'))}</th>`).join('') + '</tr>';
+  const m = D.matrix.filter((r) => country === 'ALL' || r.country === country).sort((a, b) => (ORD[a.country] - ORD[b.country]) || ((a.board === '합계') - (b.board === '합계')));
+  $('mxb').innerHTML = m.map((r) => `<tr class="${r.board === '합계' ? 'tot' : ''}"><td>${CN[r.country]}</td><td>${esc(r.board)}</td>` + cols.map((c) => `<td class="${+r[c] === 0 ? 'zero' : ''}">${nf.format(+r[c] || 0)}</td>`).join('') + '</tr>').join('');
+  $('mxt').textContent = (country === 'ALL' ? '국가·시장별' : CN[country] + ' 시장별') + ' 수집 수';
+}
+function render() {
+  document.querySelectorAll('.r2 [data-c]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.c === country)));
+  document.querySelectorAll('.r2 [data-v]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === vw)));
+  document.querySelectorAll('#ttabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
+  ['data', 'matrix', 'notes'].forEach((s) => $(s).hidden = !D || s !== vw);
+  if (!D) return;
+  $('ctyl').textContent = country === 'ALL' ? '전체 4개국' : CN[country];
+  $('h1').textContent = (country === 'ALL' ? '' : CN[country] + ' ') + '상장사 스크리너';
+  $('itot').textContent = nf.format(D.rows.length);
+  boards(); apply(); cov();
+}
+function fromHash() {
+  const [c, v] = location.hash.slice(1).split('-');
+  if (['ALL', 'US', 'JP', 'KR', 'CN'].includes((c || '').toUpperCase())) country = c.toUpperCase();
+  if (['data', 'matrix', 'notes'].includes(v)) vw = v;
+}
+const setHash = () => history.replaceState(null, '', '#' + country.toLowerCase() + '-' + vw);
+document.querySelectorAll('.r2 [data-c]').forEach((b) => b.addEventListener('click', () => { country = b.dataset.c; $('fb').value = 'ALL'; setHash(); render(); }));
+document.querySelectorAll('.r2 [data-v]').forEach((b) => b.addEventListener('click', () => { vw = b.dataset.v; setHash(); render(); }));
+window.addEventListener('hashchange', () => { closeD(); fromHash(); render(); });
+$('strip').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $('fb').value = b.dataset.b; syncStrip(); apply(); cov(); if (vw === 'notes') { vw = 'data'; setHash(); render(); } });
+$('fb').addEventListener('change', () => { syncStrip(); apply(); cov(); });
+['fm', 'fg', 'fs'].forEach((id) => $(id).addEventListener('change', apply));
+let qt; $('fq').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { if (vw !== 'data') { vw = 'data'; setHash(); render(); } else apply(); }, 150); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('drawer').hidden) closeD();
+  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('fq').focus(); }
+});
+$('chips').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; preset = b.dataset.p === preset ? 'top' : b.dataset.p;
+  if (preset === 'top') { [sortI, sortD] = DEF_SORT[tab]; } else if (preset === 'grow') { tab = 'pl'; sortI = 3; sortD = -1; render(); return; } apply(); });
+$('ttabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; [sortI, sortD] = DEF_SORT[tab];
+  document.querySelectorAll('#ttabs button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.t === tab))); apply(); });
+$('th').addEventListener('click', (e) => { const th = e.target.closest('th.s'); if (!th) return; const i = +th.dataset.i;
+  if (i === sortI) sortD = -sortD; else { sortI = i; sortD = COLS[tab][i].n ? -1 : 1; } apply(); });
+$('rst').addEventListener('click', () => { ['fb', 'fm', 'fg', 'fs'].forEach((id) => $(id).value = 'ALL'); $('fq').value = ''; preset = 'top'; tab = 'ov'; [sortI, sortD] = DEF_SORT.ov; syncStrip(); render(); });
+$('csv').addEventListener('click', csv); $('csv2').addEventListener('click', csv);
+$('pf').addEventListener('click', () => { page = 0; draw(); });
+$('pp').addEventListener('click', () => { page--; draw(); });
+$('pn').addEventListener('click', () => { page++; draw(); });
+$('tb').addEventListener('click', (e) => { const tr = e.target.closest('tr'); if (tr) openD(view[+tr.dataset.i]); });
+$('scrim').addEventListener('click', closeD);
+
+fromHash(); render();
+(async () => {
+  try {
+    const res = await fetch('data.json');
+    if (!res.ok) throw new Error(res.status);
+    const total = +res.headers.get('content-length') || 0;
+    const reader = res.body.getReader(); const parts = []; let got = 0;
+    for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length;
+      $('loading').textContent = `데이터를 불러오는 중… ${(got / 1e6).toFixed(1)} MB` + (total > got ? ` / ${(total / 1e6).toFixed(1)} MB` : ''); }
+    D = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+    $('loading').hidden = true;
+    render();
+  } catch (err) { $('loading').textContent = '데이터를 불러오지 못했습니다. 새로 고침해 주세요.'; }
+})();
+}
+</script>
+</body>
+</html>
