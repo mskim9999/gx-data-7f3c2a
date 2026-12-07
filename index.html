@@ -57,7 +57,7 @@ a{color:var(--blue)}
 .applied b{min-width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#c3c8ce;color:#fff;font-size:.72rem}
 .applied.on b{background:var(--blue)}
 .reset{border:0;background:none;color:var(--blue);font-size:.84rem;font-weight:650;padding:0}
-.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px}
 .fl{display:flex;flex-direction:column;gap:6px;font-size:.82rem;font-weight:650;color:#333}
 .fl select{height:42px;padding:0 12px;border:1px solid var(--chip);border-radius:4px;background:#fff;font-size:15px;color:#333}
 /* 표 */
@@ -91,6 +91,15 @@ thead th.st{z-index:4}
 .up{color:var(--red)}.dn{color:var(--down)}.dim{color:#aab1ba}
 .yes{color:#0a7a3e;font-weight:800}.no{color:#c23a2b;font-weight:800}
 .mc{font-weight:700}
+.wn{flex:none;padding:1px 6px;border:1px solid #e3a008;border-radius:3px;color:#92610a;background:#fff8e6;font-size:.68rem;font-weight:700}
+.warnbox{margin:14px 0 0;padding:10px 12px;border:1px solid #e3a008;border-radius:4px;background:#fff8e6;color:#6b4a08;font-size:.84rem}
+#ind tbody tr{cursor:pointer}
+.cf{display:flex;flex-direction:column;gap:8px}
+.cfr{display:grid;grid-template-columns:minmax(0,280px) 110px 140px 60px 36px;gap:8px;align-items:center}
+.cfr select,.cfr input{height:40px;padding:0 10px;border:1px solid var(--chip);border-radius:4px;background:#fff;font-size:15px}
+.cfr input{text-align:right}.cfr .u{color:var(--sub);font-size:.84rem}
+.cfr .rm{width:36px;height:36px;border:1px solid var(--line);border-radius:4px;background:#fff;color:#777}
+@media(max-width:640px){.cfr{grid-template-columns:1fr 90px 90px 40px 36px}}
 td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;color:var(--sub);font-size:.86rem}
 .pager div{display:flex;gap:6px}
@@ -150,6 +159,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
       <button data-c="CN" aria-selected="false">중국</button>
       <span class="sep"></span>
       <button class="v" data-v="data" aria-selected="true">스크리너</button>
+      <button class="v" data-v="ind" aria-selected="false">업종 비교</button>
       <button class="v" data-v="matrix" aria-selected="false">수집 현황</button>
       <button class="v" data-v="notes" aria-selected="false">데이터 설명</button>
     </nav>
@@ -173,6 +183,10 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
     <div class="fh"><h2>필터</h2><span class="applied" id="ap">적용된 필터 <b id="apn">0</b></span></div>
     <div class="fgrid">
       <label class="fl">시장<select id="fb"></select></label>
+      <label class="fl">업종<select id="fi"></select></label>
+      <label class="fl">PER(계산값)<select id="fp">
+        <option value="ALL">전체</option><option value="A">10배 미만</option><option value="B">10~20배</option><option value="C">20~40배</option>
+        <option value="D">40배 이상</option><option value="L">적자</option><option value="X">계산 불가</option></select></label>
       <label class="fl">시가총액(원화 환산)<select id="fm">
         <option value="ALL">전체</option><option value="A">10조 원 이상</option><option value="B">1조~10조 원</option>
         <option value="C">1천억~1조 원</option><option value="D">1천억 원 미만</option><option value="X">시가총액 없음</option></select></label>
@@ -184,10 +198,15 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
         <option value="TTM">최근 12개월 있음</option><option value="NOTTM">최근 12개월 없음</option><option value="NOPX">시세·시총 없음</option></select></label>
     </div>
 
+    <div class="fh" style="margin-top:26px"><h2>조합 필터</h2><span class="foot" style="margin:0">항목을 여러 개 고르고 값을 넣으면 모든 조건을 만족하는 기업만 나옵니다. 값이 없는 기업은 빠집니다.</span></div>
+    <div id="cf" class="cf"></div>
+    <button class="btn" id="cfadd" style="height:36px;margin-top:10px">+ 조건 추가</button>
+
     <div class="tbar">
       <span class="cty" id="ctyl">전체</span>
       <div class="ttabs" role="tablist" aria-label="표 항목" id="ttabs">
         <button role="tab" data-t="ov" aria-selected="true">개요</button>
+        <button role="tab" data-t="va" aria-selected="false">가치 지표</button>
         <button role="tab" data-t="pl" aria-selected="false">손익</button>
         <button role="tab" data-t="cf" aria-selected="false">현금흐름</button>
         <button role="tab" data-t="bs" aria-selected="false">재무상태</button>
@@ -200,6 +219,13 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
     <div class="pager"><span id="pinfo"></span><div><button id="pf" aria-label="처음">«</button><button id="pp" aria-label="이전 쪽">‹</button><button id="pn" aria-label="다음 쪽">›</button></div></div>
     <p class="foot">금액은 각 회사의 보고 통화(달러·엔·원·위안) 그대로입니다. 금액 열 정렬은 통화가 섞여도 비교되도록 시가총액에서 구한 환율로 원화 환산해 정렬합니다(계산값).<br>
       매출 증감·영업이익률·순이익률·부채비율은 수집한 값으로 계산한 값입니다. 행을 누르면 3개 연도 수치가 나옵니다.</p>
+  </section>
+
+  <section id="ind" hidden class="sec2">
+    <h1 id="ih1" style="margin:0;font-size:1.65rem;letter-spacing:-.03em">업종 비교</h1>
+    <p class="foot" style="margin-top:10px">업종별로 지표의 중앙값(가운데 값)을 보여 줍니다. 기업이 5개 이상인 업종만 나옵니다. 열 이름을 누르면 정렬되고, 업종을 누르면 그 업종의 기업 목록으로 갑니다.<br>
+      업종 분류는 나라마다 다릅니다(미국 SIC, 일본 33업종, 한국 표준산업분류, 중국 증감회 분류). 그래서 나라를 하나 골라서 보는 것이 맞습니다.</p>
+    <div class="tw" style="margin-top:14px"><table><thead id="ith"></thead><tbody id="itb"></tbody></table><div class="empty" id="inone" hidden>맨 위에서 국가를 하나 고르면 업종별 비교가 나옵니다.</div></div>
   </section>
 
   <section id="matrix" hidden class="sec2">
@@ -228,6 +254,23 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
       <li>매출 증감은 최근 결산 연도 매출을 바로 전 연도와 비교한 계산값입니다. 영업이익률·순이익률은 매출 대비, 부채비율은 총부채÷자본입니다.</li>
       <li>설비투자는 지출을 양수로 적었습니다. 잉여현금흐름은 원천에 있는 값이며, 없으면 비워 두었습니다.</li>
       <li>상승·플러스는 빨간색, 하락·마이너스는 파란색입니다.</li>
+    </ul>
+    <h2>가치 지표 계산 방법</h2>
+    <ul>
+      <li>모두 수집한 값으로 계산한 값입니다. 분자는 2026-12-03 종가 기준 시가총액입니다.</li>
+      <li><b>PER</b> = 시가총액 ÷ 지배주주 순이익. 최근 12개월 순이익이 있으면 그것을, 없으면 최근 결산 순이익을 씁니다. 순이익이 0 이하면 "적자"로 적습니다.</li>
+      <li><b>PBR</b> = 시가총액 ÷ 자본, <b>PSR</b> = 시가총액 ÷ 매출, <b>PCR</b> = 시가총액 ÷ 영업현금흐름.</li>
+      <li><b>PEG</b> = PER ÷ 순이익 증가율(%). 증가율은 최근 결산 순이익을 전년과 비교한 한 해 값이라 변동이 큽니다. 두 해 모두 흑자이고 늘었을 때만 계산합니다.</li>
+      <li><b>ROE</b> = 최근 결산 순이익 ÷ 기말 자본. <b>FCF 수익률</b> = 잉여현금흐름 ÷ 시가총액(원천 값이 없으면 영업현금흐름 − 설비투자).</li>
+      <li>배당수익률과 EV/EBITDA는 배당·감가상각 자료를 아직 수집하지 않아 넣지 못했습니다.</li>
+      <li>은행·보험 등 금융업은 영업이익률·PSR·부채비율의 뜻이 일반 기업과 다릅니다.</li>
+    </ul>
+    <h2>알려진 한계</h2>
+    <ul>
+      <li>"확인 필요" 표시: 한국에 상장한 외국 기업과 일부 회사는 재무 수치가 외화나 천 단위로 들어온 것으로 보여 가치 지표를 계산하지 않았습니다.</li>
+      <li>DHAUTONEX(000300)는 시세 원천 값이 비정상이라 주가·시가총액을 비웠습니다.</li>
+      <li>미국에 상장한 외국 기업(TSMC, ASML, 도요타 ADR 등)은 미국식 재무 자료가 없어 재무 수치와 지표가 비어 있습니다.</li>
+      <li>사우디 아람코처럼 4개국 밖에 상장한 회사, 수집 뒤에 상장한 회사는 목록에 없습니다.</li>
       <li>없는 값은 0으로 채우지 않고 —로 둡니다.</li>
     </ul>
   </section>
@@ -270,17 +313,38 @@ const opm = (r) => ratio(L(r, 'a_operating_income'), L(r, 'a_revenue'));
 const npm = (r) => ratio(L(r, 'a_net_income_parent'), L(r, 'a_revenue'));
 const der = (r) => ratio(r.b_total_liabilities, r.b_total_equity);
 const T = (r, k) => r.tt ? r.tt[k] ?? null : null;
+// 가치 지표(계산값): 시가총액과 재무 통화가 같고, 단위·통화 확인 필요(q) 표시가 없을 때만 계산. 최근 12개월 값이 있으면 그것을, 없으면 최근 결산 값을 쓴다.
+const ok = (r) => !r.q && r.mcl != null && (!r.acur || r.acur === r.cur);
+const eNI = (r) => T(r, 'ni') ?? L(r, 'a_net_income_parent');
+const per = (r) => { if (!ok(r)) return null; const e = eNI(r); return e > 0 ? r.mcl / e : null; };
+const isLoss = (r) => ok(r) && eNI(r) != null && eNI(r) <= 0;
+const pbr = (r) => ok(r) && r.b_total_equity > 0 ? r.mcl / r.b_total_equity : null;
+const psr = (r) => { if (!ok(r)) return null; const v = T(r, 'rev') ?? L(r, 'a_revenue'); return v > 0 ? r.mcl / v : null; };
+const pcr = (r) => { if (!ok(r)) return null; const v = T(r, 'cfo') ?? L(r, 'a_cfo'); return v > 0 ? r.mcl / v : null; };
+const nig = (r) => { const a = L(r, 'a_net_income_parent'), b = prev(r.a_net_income_parent); return a > 0 && b > 0 ? a / b - 1 : null; };
+const peg = (r) => { const p = per(r), g = nig(r); return p != null && g > 0 ? p / (g * 100) : null; };
+const roe = (r) => r.q ? null : (r.b_total_equity > 0 && L(r, 'a_net_income_parent') != null ? L(r, 'a_net_income_parent') / r.b_total_equity : null);
+const fcfv = (r) => T(r, 'fcf') ?? L(r, 'a_fcf') ?? (L(r, 'a_cfo') != null && L(r, 'a_capex') != null ? L(r, 'a_cfo') - L(r, 'a_capex') : null);
+const fcfy = (r) => ok(r) && r.mcl > 0 && fcfv(r) != null ? fcfv(r) / r.mcl : null;
+const mult = (x) => x == null ? '—' : (x >= 100 ? nf.format(Math.round(x)) : x.toFixed(x < 10 ? 2 : 1)) + '배';
+const X = (l, f, extra) => ({l, n: 1, v: extra || ((r) => mult(f(r))), s: f, c: (r) => f(r) == null ? 'dim' : ''});
 
 // 열 정의: l 머리글, n 숫자 정렬, v(r) 표시 문자열, s(r) 정렬값, c(r) 추가 클래스
 const M = (l, get, signed) => ({l, n: 1, v: (r) => money(get(r), cur(r)), s: (r) => krw(r, get(r)), c: signed ? (r) => sgn(get(r)) : (r) => get(r) == null ? 'dim' : ''});
-const P = (l, get, colored) => ({l, n: 1, v: (r) => pct(get(r)), s: get, c: (r) => colored ? sgn2(get(r)) : sgn(get(r))});
-const CO = {l: '기업', st: 1, v: (r) => r.n, s: (r) => r.n, html: (r) => `<div class="co"><span class="flag">${r.c}</span><span class="tk">${esc(r.t)}</span><span class="nm">${esc(r.n)}</span></div>`, txt: (r) => r.t + ' ' + r.n};
+const pct0 = (g) => g == null ? '—' : (g < 0 ? '−' : '') + Math.abs(g * 100).toFixed(1) + '%';
+const P = (l, get, colored) => ({l, n: 1, v: (r) => (colored ? pct : pct0)(get(r)), s: get, c: (r) => colored ? sgn2(get(r)) : sgn(get(r))});
+const warn = (r) => r.pxerr ? '시세 원천 오류로 주가·시가총액을 비웠습니다' : r.q ? '재무 수치의 단위·통화 확인 필요: 가치 지표를 계산하지 않습니다' : '';
+const CO = {l: '기업', st: 1, v: (r) => r.n, s: (r) => r.n, html: (r) => `<div class="co"><span class="flag">${r.c}</span><span class="tk">${esc(r.t)}</span><span class="nm">${esc(r.n)}</span>${warn(r) ? `<span class="wn" title="${warn(r)}">확인 필요</span>` : ''}</div>`, txt: (r) => r.t + ' ' + r.n};
+const IND = {l: '업종', v: (r) => r.ind || '—', s: (r) => r.ind, c: (r) => r.ind ? '' : 'dim', w: 1};
 const FY = {l: '최근 결산', v: (r) => last(r.fy) || '—', s: (r) => last(r.fy), c: (r) => r.fy ? '' : 'dim'};
 const MC = {l: '시가총액', n: 1, v: (r) => won(r.mc), s: (r) => r.mc, c: (r) => r.mc == null ? 'dim' : 'mc'};
 const YN = (l, f) => ({l, v: (r) => f(r) ? '✓' : '✕', s: (r) => f(r) ? 1 : 0, c: (r) => f(r) ? 'yes' : 'no'});
 const COLS = {
-  ov: [CO, {l: '국가', v: (r) => CN[r.c], s: (r) => ORD[r.c]}, {l: '시장', v: (r) => r.b, s: (r) => r.b}, {l: '업종', v: (r) => r.ind || '—', s: (r) => r.ind, c: (r) => r.ind ? '' : 'dim', w: 1},
-    MC, {l: '주가', n: 1, v: price, s: (r) => krw(r, r.p), c: (r) => r.p == null ? 'dim' : ''}, FY, M('매출', (r) => L(r, 'a_revenue')), P('매출 증감', growth, 1)],
+  ov: [CO, {l: '국가', v: (r) => CN[r.c], s: (r) => ORD[r.c]}, {l: '시장', v: (r) => r.b, s: (r) => r.b}, IND,
+    MC, {l: '주가', n: 1, v: price, s: (r) => r.p != null && r.mc != null && r.mcl ? r.p * r.mc / r.mcl : null, c: (r) => r.p == null ? 'dim' : ''}, FY, M('매출', (r) => L(r, 'a_revenue')), P('매출 증감', growth, 1),
+    X('PER', per, (r) => isLoss(r) ? '적자' : mult(per(r)))],
+  va: [CO, IND, MC, X('PER', per, (r) => isLoss(r) ? '적자' : mult(per(r))), X('PBR', pbr), X('PSR', psr), X('PCR', pcr), X('PEG', peg),
+    P('ROE', roe), P('영업이익률', opm), P('순이익 증감', nig, 1), P('FCF 수익률', fcfy)],
   pl: [CO, FY, M('매출', (r) => L(r, 'a_revenue')), P('매출 증감', growth, 1), M('매출총이익', (r) => r.b_gross_profit), M('영업이익', (r) => L(r, 'a_operating_income'), 1),
     P('영업이익률', opm), M('지배주주 순이익', (r) => L(r, 'a_net_income_parent'), 1), P('순이익률', npm)],
   cf: [CO, FY, M('영업현금흐름', (r) => L(r, 'a_cfo'), 1), M('설비투자', (r) => L(r, 'a_capex')), M('잉여현금흐름', (r) => L(r, 'a_fcf'), 1), M('지배주주 순이익', (r) => L(r, 'a_net_income_parent'), 1), MC],
@@ -291,10 +355,12 @@ const COLS = {
   ck: [CO, {l: '시장', v: (r) => r.b, s: (r) => r.b}, YN('시세·시총', (r) => r.mc != null), YN('연간 재무', (r) => !!r.fy), {l: '매출 연수', n: 1, v: (r) => r.ny ? r.ny + '년' : '—', s: (r) => r.ny, c: (r) => r.ny ? '' : 'dim'},
     YN('최근 12개월', (r) => !!r.tt), YN('영업현금흐름', (r) => L(r, 'a_cfo') != null), YN('총자산', (r) => r.b_total_assets != null), YN('총차입금', (r) => r.b_total_debt != null)]
 };
-const DEF_SORT = {ov: [4, -1], pl: [2, -1], cf: [2, -1], bs: [2, -1], tt: [3, -1], ck: [0, 1]};
+const DEF_SORT = {ov: [4, -1], va: [2, -1], pl: [2, -1], cf: [2, -1], bs: [2, -1], tt: [3, -1], ck: [0, 1]};
 
 const PRESETS = [
   ['top', '시가총액 상위', null],
+  ['lowper', 'PER 10배 미만', (r) => per(r) != null && per(r) < 10],
+  ['roe', 'ROE 15% 이상', (r) => roe(r) >= 0.15],
   ['grow', '매출 성장 +20% 이상', (r) => growth(r) >= 0.2],
   ['opm', '영업이익률 20% 이상', (r) => opm(r) >= 0.2],
   ['loss', '영업적자', (r) => L(r, 'a_operating_income') < 0],
@@ -305,6 +371,28 @@ const PRESETS = [
 ];
 const MCB = {ALL: () => true, A: (m) => m >= 1e7, B: (m) => m >= 1e6 && m < 1e7, C: (m) => m >= 1e5 && m < 1e6, D: (m) => m != null && m < 1e5, X: (m) => m == null};
 const GB = {ALL: () => true, A: (g) => g >= 0.2, B: (g) => g != null && g >= 0 && g < 0.2, C: (g) => g != null && g < 0, X: (g) => g == null};
+// 조합 필터 항목: [키, 이름, 단위, 값 함수]. 금액은 시가총액에서 구한 환율로 원화 환산(억 원)해 비교한다.
+const h100 = (f) => (r) => { const v = f(r); return v == null ? null : v * 100; };
+const eok = (get) => (r) => { const v = krw(r, get(r)); return v == null || r.q ? null : v / 100; };
+const CF = [
+  ['per', 'PER', '배', per], ['pbr', 'PBR', '배', pbr], ['psr', 'PSR', '배', psr], ['pcr', 'PCR (시총÷영업현금흐름)', '배', pcr], ['peg', 'PEG', '배', peg],
+  ['roe', 'ROE', '%', h100(roe)], ['opm', '영업이익률', '%', h100(opm)], ['npm', '순이익률', '%', h100(npm)],
+  ['g', '매출 증감(전년 대비)', '%', h100(growth)], ['nig', '순이익 증감(전년 대비)', '%', h100(nig)],
+  ['cfo', '영업현금흐름(최근 결산)', '억 원', eok((r) => L(r, 'a_cfo'))], ['fcf', '잉여현금흐름', '억 원', eok(fcfv)], ['fcfy', 'FCF 수익률', '%', h100(fcfy)],
+  ['cfni', '영업현금흐름÷순이익', '배', (r) => r.q ? null : ratio(L(r, 'a_cfo'), L(r, 'a_net_income_parent'))],
+  ['cfyr', '영업현금흐름 플러스 연수(최근 3년)', '년', (r) => r.a_cfo ? r.a_cfo.filter((v) => v > 0).length : null],
+  ['der', '부채비율(총부채÷자본)', '%', h100(der)], ['mc', '시가총액', '조 원', (r) => r.mc == null ? null : r.mc / 1e6],
+  ['rev', '매출(최근 결산)', '억 원', eok((r) => L(r, 'a_revenue'))], ['ni', '순이익(최근 결산)', '억 원', eok((r) => L(r, 'a_net_income_parent'))],
+];
+const defConds = () => [{k: 'per', op: 'le', v: ''}, {k: 'roe', op: 'ge', v: ''}, {k: 'cfo', op: 'ge', v: ''}];
+let conds = defConds();
+function drawCF() {
+  $('cf').innerHTML = conds.map((c, i) => `<div class="cfr" data-i="${i}"><select class="ck" aria-label="항목">${CF.map(([k, l]) => `<option value="${k}"${k === c.k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+    <select class="co2" aria-label="조건"><option value="ge"${c.op === 'ge' ? ' selected' : ''}>이상</option><option value="le"${c.op === 'le' ? ' selected' : ''}>이하</option></select>
+    <input class="cv" type="number" step="any" inputmode="decimal" placeholder="값" value="${esc(c.v)}" aria-label="값"><span class="u">${CF.find((x) => x[0] === c.k)[2]}</span><button class="rm" aria-label="조건 삭제">✕</button></div>`).join('');
+}
+const condOK = (r) => conds.every((c) => { if (c.v === '' || isNaN(+c.v)) return true; const v = CF.find((x) => x[0] === c.k)[3](r); return v != null && isFinite(v) && (c.op === 'ge' ? v >= +c.v : v <= +c.v); });
+const PB = {ALL: () => true, A: (r) => per(r) != null && per(r) < 10, B: (r) => per(r) >= 10 && per(r) < 20, C: (r) => per(r) >= 20 && per(r) < 40, D: (r) => per(r) >= 40, L: isLoss, X: (r) => per(r) == null && !isLoss(r)};
 const FS = {ALL: () => true, ANN: (r) => !!r.fy, NOANN: (r) => !r.fy, TTM: (r) => !!r.tt, NOTTM: (r) => !r.tt, NOPX: (r) => r.mc == null};
 
 let D, country = 'ALL', vw = 'data', tab = 'ov', sortI = 4, sortD = -1, preset = 'top', view = [], page = 0;
@@ -324,13 +412,41 @@ function boards() {
   $('strip').innerHTML = `<button data-b="ALL">${country === 'ALL' ? '전체 시장' : CN[country] + ' 전체'}</button>` + opts.map(([v, l]) => `<button data-b="${esc(v)}">${esc(l)}</button>`).join('');
   syncStrip();
 }
+function inds() {
+  const keep = $('fi').value;
+  if (country === 'ALL') { $('fi').innerHTML = '<option value="ALL">국가를 먼저 고르세요</option>'; $('fi').disabled = true; return; }
+  const cnt = {};
+  base().forEach((r) => { if (r.ind) cnt[r.ind] = (cnt[r.ind] || 0) + 1; });
+  const list = Object.keys(cnt).sort((a, b) => a.localeCompare(b, 'ko'));
+  $('fi').disabled = false;
+  $('fi').innerHTML = '<option value="ALL">전체 업종</option>' + list.map((k) => `<option value="${esc(k)}">${esc(k)} (${cnt[k]})</option>`).join('');
+  $('fi').value = list.includes(keep) ? keep : 'ALL';
+}
+const med = (a) => { const b = a.filter((x) => x != null && isFinite(x)).sort((x, y) => x - y); return b.length < 3 ? null : b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2; };
+const ICOLS = [['업종', 'k'], ['기업 수', 'n'], ['시가총액 합', 'mc'], ['PER', 'per'], ['PBR', 'pbr'], ['PSR', 'psr'], ['ROE', 'roe'], ['영업이익률', 'opm'], ['매출 증감', 'g'], ['FCF 수익률', 'fy'], ['적자 기업', 'loss']];
+let iSort = 'mc', iDir = -1, iRows = [];
+function indview() {
+  $('ih1').textContent = (country === 'ALL' ? '' : CN[country] + ' ') + '업종 비교';
+  $('inone').hidden = country !== 'ALL';
+  if (country === 'ALL') { $('ith').innerHTML = $('itb').innerHTML = ''; return; }
+  const g = {};
+  base().forEach((r) => { if (r.ind) (g[r.ind] ||= []).push(r); });
+  iRows = Object.entries(g).filter(([, a]) => a.length >= 5).map(([k, a]) => { const e = a.filter((r) => ok(r) && eNI(r) != null);
+    return {k, n: a.length, mc: a.reduce((s, r) => s + (r.mc || 0), 0) || null, per: med(a.map(per)), pbr: med(a.map(pbr)), psr: med(a.map(psr)), roe: med(a.map(roe)), opm: med(a.map(opm)), g: med(a.map(growth)), fy: med(a.map(fcfy)),
+      loss: e.length >= 3 ? e.filter(isLoss).length / e.length : null}; });
+  iRows.sort((a, b) => { const x = a[iSort], y = b[iSort]; if (x == null) return y == null ? 0 : 1; if (y == null) return -1; return typeof x === 'string' ? iDir * x.localeCompare(y, 'ko') : iDir * (x - y); });
+  $('ith').innerHTML = '<tr>' + ICOLS.map(([l, k], i) => `<th class="s${i ? ' num' : ' st'}" data-k="${k}" aria-sort="${k === iSort ? (iDir > 0 ? 'ascending' : 'descending') : 'none'}">${l}${i > 2 ? ' 중앙값' : ''}<span class="ar"><i></i><i></i></span></th>`).join('').replace('적자 기업 중앙값', '적자 기업 비율') + '</tr>';
+  $('itb').innerHTML = iRows.map((x, i) => `<tr data-i="${i}"><td class="st w" title="${esc(x.k)}"><b>${esc(x.k)}</b></td><td class="num">${nf.format(x.n)}</td><td class="num">${won(x.mc)}</td>
+    <td class="num">${mult(x.per)}</td><td class="num">${mult(x.pbr)}</td><td class="num">${mult(x.psr)}</td><td class="num ${sgn(x.roe)}">${pct0(x.roe)}</td><td class="num ${sgn(x.opm)}">${pct0(x.opm)}</td>
+    <td class="num ${sgn2(x.g)}">${pct(x.g)}</td><td class="num ${sgn(x.fy)}">${pct0(x.fy)}</td><td class="num">${x.loss == null ? '—' : Math.round(x.loss * 100) + '%'}</td></tr>`).join('');
+}
 const syncStrip = () => $('strip').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.b === $('fb').value)));
 
 function apply() {
   const B = base(), q = $('fq').value.trim().toLowerCase();
-  const fm = MCB[$('fm').value], fg = GB[$('fg').value], fs = FS[$('fs').value];
+  const fm = MCB[$('fm').value], fg = GB[$('fg').value], fs = FS[$('fs').value], fp = PB[$('fp').value], fi = $('fi').value;
   const pf = (PRESETS.find((p) => p[0] === preset) || [])[2];
-  const F = B.filter((r) => fm(r.mc) && fg(growth(r)) && fs(r) && (!q || (r.n || '').toLowerCase().includes(q) || String(r.t).toLowerCase().includes(q)));
+  const F = B.filter((r) => fm(r.mc) && fg(growth(r)) && fs(r) && fp(r) && (fi === 'ALL' || r.ind === fi) && condOK(r) && (!q || (r.n || '').toLowerCase().includes(q) || String(r.t).toLowerCase().includes(q)));
   $('chips').innerHTML = PRESETS.map(([k, l, f]) => `<button class="chip" data-p="${k}" aria-pressed="${preset === k}">${l}<span class="k">${nf.format(f ? F.filter(f).length : F.length)}</span></button>`).join('');
   view = pf ? F.filter(pf) : F;
   const s = COLS[tab][sortI], d = sortD;
@@ -340,7 +456,7 @@ function apply() {
   view = key.map((x) => x[1]);
   page = 0;
   $('cnt').textContent = nf.format(view.length);
-  const n = [$('fb').value !== 'ALL', $('fm').value !== 'ALL', $('fg').value !== 'ALL', $('fs').value !== 'ALL', preset !== 'top', !!q].filter(Boolean).length;
+  const n = [$('fb').value !== 'ALL', $('fi').value !== 'ALL', $('fp').value !== 'ALL', $('fm').value !== 'ALL', $('fg').value !== 'ALL', $('fs').value !== 'ALL', preset !== 'top', !!q].filter(Boolean).length + conds.filter((c) => c.v !== '' && !isNaN(+c.v)).length;
   $('apn').textContent = n; $('ap').classList.toggle('on', n > 0);
   draw();
 }
@@ -370,6 +486,10 @@ function openD(r) {
   let h = `<div class="dh"><div><h2 id="dname">${esc(r.n)}</h2><p>${esc(r.t)} · ${CN[r.c]} ${esc(r.b)}${r.ind ? ' · ' + esc(r.ind) : ''}</p></div><button class="x" id="dx" aria-label="닫기">✕</button></div><div class="ds">`;
   h += `<h3>기본 정보</h3><dl class="kv">${kv('주가' + (r.pd ? ` (${r.pd})` : ''), price(r))}${kv('보고 통화', c)}${kv('시가총액(원화)', won(r.mc))}${kv('시가총액(현지)', money(r.mcl, r.cur))}
     ${kv('주식 수', r.sh == null ? null : nf.format(Math.round(r.sh * 1e6)) + '주')}${kv('금융업 여부', r.fin == null ? null : r.fin ? '금융업' : '비금융')}</dl>`;
+  if (warn(r)) h += `<p class="warnbox">${warn(r)}.</p>`;
+  const tb = r.tt && r.tt.ni != null ? '최근 12개월 순이익' : '최근 결산 순이익';
+  h += `<h3>가치 지표 (계산값)</h3><dl class="kv">${kv('PER · ' + tb, isLoss(r) ? '적자' : mult(per(r)))}${kv('PBR', mult(pbr(r)))}${kv('PSR', mult(psr(r)))}${kv('PCR · 영업현금흐름', mult(pcr(r)))}
+    ${kv('PEG · 순이익 증감 기준', mult(peg(r)))}${kv('순이익 증감(전년 대비)', pct(nig(r)))}${kv('ROE', pct0(roe(r)))}${kv('FCF 수익률', pct0(fcfy(r)))}</dl>`;
   if (r.fy) {
     const rows = [['매출', 'a_revenue'], ['영업이익', 'a_operating_income'], ['지배주주 순이익', 'a_net_income_parent'], ['영업현금흐름', 'a_cfo'], ['설비투자', 'a_capex'], ['잉여현금흐름', 'a_fcf']];
     h += `<h3>연간 실적 (결산월, ${esc(c)})</h3><table class="mini"><thead><tr><th>항목</th>${r.fy.map((y) => `<th class="num">${esc(y.slice(0, 7))}</th>`).join('')}</tr></thead><tbody>` +
@@ -407,25 +527,33 @@ function render() {
   document.querySelectorAll('.r2 [data-c]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.c === country)));
   document.querySelectorAll('.r2 [data-v]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === vw)));
   document.querySelectorAll('#ttabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
-  ['data', 'matrix', 'notes'].forEach((s) => $(s).hidden = !D || s !== vw);
+  ['data', 'ind', 'matrix', 'notes'].forEach((s) => $(s).hidden = !D || s !== vw);
   if (!D) return;
   $('ctyl').textContent = country === 'ALL' ? '전체 4개국' : CN[country];
   $('h1').textContent = (country === 'ALL' ? '' : CN[country] + ' ') + '상장사 스크리너';
   $('itot').textContent = nf.format(D.rows.length);
-  boards(); apply(); cov();
+  boards(); inds(); apply(); cov(); indview();
 }
 function fromHash() {
   const [c, v] = location.hash.slice(1).split('-');
   if (['ALL', 'US', 'JP', 'KR', 'CN'].includes((c || '').toUpperCase())) country = c.toUpperCase();
-  if (['data', 'matrix', 'notes'].includes(v)) vw = v;
+  if (['data', 'ind', 'matrix', 'notes'].includes(v)) vw = v;
 }
 const setHash = () => history.replaceState(null, '', '#' + country.toLowerCase() + '-' + vw);
 document.querySelectorAll('.r2 [data-c]').forEach((b) => b.addEventListener('click', () => { country = b.dataset.c; $('fb').value = 'ALL'; setHash(); render(); }));
 document.querySelectorAll('.r2 [data-v]').forEach((b) => b.addEventListener('click', () => { vw = b.dataset.v; setHash(); render(); }));
 window.addEventListener('hashchange', () => { closeD(); fromHash(); render(); });
-$('strip').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $('fb').value = b.dataset.b; syncStrip(); apply(); cov(); if (vw === 'notes') { vw = 'data'; setHash(); render(); } });
-$('fb').addEventListener('change', () => { syncStrip(); apply(); cov(); });
-['fm', 'fg', 'fs'].forEach((id) => $(id).addEventListener('change', apply));
+$('strip').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $('fb').value = b.dataset.b; syncStrip(); inds(); apply(); cov(); indview(); if (vw === 'notes') { vw = 'data'; setHash(); render(); } });
+$('fb').addEventListener('change', () => { syncStrip(); inds(); apply(); cov(); indview(); });
+['fm', 'fg', 'fs', 'fi', 'fp'].forEach((id) => $(id).addEventListener('change', apply));
+$('cfadd').addEventListener('click', () => { const used = conds.map((c) => c.k); conds.push({k: (CF.find((x) => !used.includes(x[0])) || CF[0])[0], op: 'ge', v: ''}); drawCF(); });
+$('cf').addEventListener('click', (e) => { if (!e.target.closest('.rm')) return; conds.splice(+e.target.closest('.cfr').dataset.i, 1); drawCF(); apply(); });
+$('cf').addEventListener('change', (e) => { const row = e.target.closest('.cfr'); if (!row) return; const c = conds[+row.dataset.i];
+  c.k = row.querySelector('.ck').value; c.op = row.querySelector('.co2').value; c.v = row.querySelector('.cv').value; row.querySelector('.u').textContent = CF.find((x) => x[0] === c.k)[2]; apply(); });
+let ct; $('cf').addEventListener('input', (e) => { if (!e.target.classList.contains('cv')) return; clearTimeout(ct); ct = setTimeout(() => { conds[+e.target.closest('.cfr').dataset.i].v = e.target.value; apply(); }, 250); });
+$('ith').addEventListener('click', (e) => { const th = e.target.closest('th'); if (!th) return; const k = th.dataset.k; if (k === iSort) iDir = -iDir; else { iSort = k; iDir = k === 'k' ? 1 : -1; } indview(); });
+$('itb').addEventListener('click', (e) => { const tr = e.target.closest('tr'); if (!tr) return; const k = iRows[+tr.dataset.i].k;
+  vw = 'data'; tab = 'va'; [sortI, sortD] = DEF_SORT.va; preset = 'top'; setHash(); render(); $('fi').value = k; apply(); scrollTo(0, 0); });
 let qt; $('fq').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { if (vw !== 'data') { vw = 'data'; setHash(); render(); } else apply(); }, 150); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !$('drawer').hidden) closeD();
@@ -437,7 +565,7 @@ $('ttabs').addEventListener('click', (e) => { const b = e.target.closest('button
   document.querySelectorAll('#ttabs button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.t === tab))); apply(); });
 $('th').addEventListener('click', (e) => { const th = e.target.closest('th.s'); if (!th) return; const i = +th.dataset.i;
   if (i === sortI) sortD = -sortD; else { sortI = i; sortD = COLS[tab][i].n ? -1 : 1; } apply(); });
-$('rst').addEventListener('click', () => { ['fb', 'fm', 'fg', 'fs'].forEach((id) => $(id).value = 'ALL'); $('fq').value = ''; preset = 'top'; tab = 'ov'; [sortI, sortD] = DEF_SORT.ov; syncStrip(); render(); });
+$('rst').addEventListener('click', () => { ['fb', 'fi', 'fp', 'fm', 'fg', 'fs'].forEach((id) => $(id).value = 'ALL'); $('fq').value = ''; conds = defConds(); drawCF(); preset = 'top'; tab = 'ov'; [sortI, sortD] = DEF_SORT.ov; syncStrip(); render(); });
 $('csv').addEventListener('click', csv); $('csv2').addEventListener('click', csv);
 $('pf').addEventListener('click', () => { page = 0; draw(); });
 $('pp').addEventListener('click', () => { page--; draw(); });
@@ -445,7 +573,7 @@ $('pn').addEventListener('click', () => { page++; draw(); });
 $('tb').addEventListener('click', (e) => { const tr = e.target.closest('tr'); if (tr) openD(view[+tr.dataset.i]); });
 $('scrim').addEventListener('click', closeD);
 
-fromHash(); render();
+drawCF(); fromHash(); render();
 (async () => {
   try {
     const res = await fetch('data.json');
@@ -455,6 +583,15 @@ fromHash(); render();
     for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length;
       $('loading').textContent = `데이터를 불러오는 중… ${(got / 1e6).toFixed(1)} MB` + (total > got ? ` / ${(total / 1e6).toFixed(1)} MB` : ''); }
     D = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+    // 원천 오류·확인 필요 표시(데이터 파일은 수집한 그대로 두고 화면에서만 처리)
+    //  - 시세 원천 오류: DHAUTONEX(KR 000300) 종가 21,086,206원(시총 874조 원)은 비정상 값이라 비운다. 추정값으로 채우지 않는다.
+    //  - 확인 필요(q): 한국 상장 외국 기업(티커 9로 시작) 또는 미국 외 기업 중 시가총액이 총자산의 150배를 넘는 경우. 재무 수치가 외화·천 단위로 들어온 것으로 의심.
+    const PRICE_BAD = new Set(['KR|000300']);
+    for (const r of D.rows) {
+      if (PRICE_BAD.has(r.c + '|' + r.t)) { r.mc = r.mcl = r.p = r.pd = undefined; r.pxerr = 1; }
+      if ((r.c === 'KR' && String(r.t)[0] === '9') || (r.c !== 'US' && r.mcl && r.b_total_assets > 0 && r.mcl / r.b_total_assets > 150)) r.q = 1;
+    }
+    D.rows.sort((a, b) => (b.mc ?? -1) - (a.mc ?? -1));
     $('loading').hidden = true;
     render();
   } catch (err) { $('loading').textContent = '데이터를 불러오지 못했습니다. 새로 고침해 주세요.'; }
