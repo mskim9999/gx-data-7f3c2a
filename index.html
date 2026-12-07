@@ -177,6 +177,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
       <button class="v" data-v="ind" aria-selected="false">업종 비교</button>
       <button class="v" data-v="matrix" aria-selected="false">수집 현황</button>
       <button class="v" data-v="notes" aria-selected="false">데이터 설명</button>
+      <button class="v" data-v="comm" aria-selected="false">커뮤니티 글 수집</button>
     </nav>
   </div>
 </header>
@@ -284,6 +285,12 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
       <li>사우디 아람코처럼 4개국 밖에 상장한 회사, 수집 뒤에 상장한 회사는 목록에 없습니다.</li>
       <li>없는 값은 0으로 채우지 않고 —로 둡니다.</li>
     </ul>
+  </section>
+  <section id="comm" hidden class="sec2">
+    <h1 style="margin:0;font-size:1.65rem;letter-spacing:-.03em">커뮤니티 글 수집</h1>
+    <p class="foot" style="margin-top:10px">미국 투자 커뮤니티 Seeking Alpha의 기고 글을 공식 RSS로 매일 한 번 받아, 업종별로 글 제목에 어떤 주제가 자주 나오는지 집계합니다. 시범 대상은 반도체·은행·제약·바이오 3개 업종입니다.<br>
+      RSS 이용 조건이 개인·비상업 용도 한정이고 공개 게시를 금지하고 있어, 여기에는 글 제목·글쓴이·링크를 싣지 않고 건수와 비율만 보여 줍니다. RSS에는 본문과 댓글이 없습니다.</p>
+    <div id="cbody"><div class="empty">불러오는 중…</div></div>
   </section>
 </main>
 
@@ -571,12 +578,36 @@ function cov() {
   $('mxb').innerHTML = m.map((r) => `<tr class="${r.board === '합계' ? 'tot' : ''}"><td>${CN[r.country]}</td><td>${esc(r.board)}</td>` + cols.map((c) => `<td class="${+r[c] === 0 ? 'zero' : ''}">${nf.format(+r[c] || 0)}</td>`).join('') + '</tr>').join('');
   $('mxt').textContent = (country === 'ALL' ? '국가·시장별' : CN[country] + ' 시장별') + ' 수집 수';
 }
+// 커뮤니티 글 수집 화면: community.json(건수·비율만)을 처음 열 때 한 번 불러온다
+let CM = null, cmLoading = false;
+async function commview() {
+  if (!CM) { if (cmLoading) return; cmLoading = true;
+    try { const r = await fetch('community.json?d=' + new Date().toISOString().slice(0, 10)); if (!r.ok) throw 0; CM = await r.json(); }
+    catch (e) { $('cbody').innerHTML = '<div class="empty">커뮤니티 집계를 불러오지 못했습니다.</div>'; cmLoading = false; return; } }
+  const I = CM.industries, mx = Math.max(1, ...I.flatMap((x) => x.themes.map((v) => v || 0)));
+  const bar = (v, c) => `<td class="num" style="min-width:150px"><div style="display:flex;align-items:center;gap:8px;justify-content:flex-end"><div class="track" style="flex:1;max-width:110px"><div class="fill" style="width:${(v || 0) / mx * 100}%;background:${c}"></div></div><b style="min-width:44px">${v == null ? '—' : v.toFixed(0) + '%'}</b></div></td>`;
+  const col = ['#1256a0', '#0a7a3e', '#b4571a'];
+  let h = `<h2>수집 현황</h2><dl class="kv" style="max-width:900px">${kv('마지막 갱신', CM.updated_kst.replace('T', ' ').slice(0, 16))}${kv('누적 항목(뉴스 포함)', nf.format(CM.total_items) + '건')}${kv('분석 대상 기고 글', nf.format(CM.total_articles) + '건')}${kv('출처', 'Seeking Alpha 공식 종목 RSS')}</dl>`;
+  h += '<h2>업종별 수집 규모</h2><div class="tw" style="max-height:none"><table><thead><tr><th>업종</th><th class="num">종목 수</th><th class="num">기고 글</th><th class="num">뉴스</th><th class="num">글쓴이 수</th><th>기고 글 기간</th><th>글이 많은 종목</th></tr></thead><tbody>' +
+    I.map((x) => `<tr style="cursor:default"><td><b>${esc(x.name)}</b></td><td class="num">${x.tickers.length}</td><td class="num">${nf.format(x.articles)}</td><td class="num">${nf.format(x.news)}</td><td class="num">${nf.format(x.authors)}</td><td>${x.first || '—'} ~ ${x.last || '—'}</td><td>${x.by_ticker.slice(0, 5).map(([t, n]) => `${esc(t)} ${n}`).join(' · ')}</td></tr>`).join('') + '</tbody></table></div>';
+  h += '<h2>업종별로 제목에 자주 나오는 주제</h2><p class="foot">기고 글 제목에 해당 단어가 들어간 글의 비율입니다. 한 글이 여러 주제에 걸릴 수 있습니다. 단어 목록은 임시로 정한 것이라 참고용입니다.</p><div class="tw" style="max-height:none"><table><thead><tr><th>주제</th><th>찾는 단어</th>' +
+    I.map((x) => `<th class="num">${esc(x.name)}</th>`).join('') + '</tr></thead><tbody>' +
+    CM.themes.map((t, i) => `<tr style="cursor:default"><td><b>${esc(t.name)}</b></td><td class="dim">${esc(t.words)}</td>${I.map((x, j) => bar(x.themes[i], col[j % 3])).join('')}</tr>`).join('') + '</tbody></table></div>';
+  const wk = [...new Set(I.flatMap((x) => x.weekly.map((w) => w[0])))].sort().slice(-12);
+  h += '<h2>주별 기고 글 수</h2><p class="foot">주 시작일(월요일, 미국 동부 시간) 기준입니다. RSS가 종목당 최근 30건만 주기 때문에 수집을 시작하기 전 주는 일부만 잡혀 있습니다.</p><div class="tw" style="max-height:none"><table><thead><tr><th>업종</th>' + wk.map((w) => `<th class="num">${w.slice(5)}</th>`).join('') + '</tr></thead><tbody>' +
+    I.map((x) => { const m = Object.fromEntries(x.weekly); return `<tr style="cursor:default"><td><b>${esc(x.name)}</b></td>${wk.map((w) => `<td class="num ${m[w] ? '' : 'dim'}">${m[w] || '—'}</td>`).join('')}</tr>`; }).join('') + '</tbody></table></div>';
+  if (CM.runs && CM.runs.length) h += '<h2>최근 수집 기록</h2><div class="tw" style="max-height:none"><table><thead><tr><th>실행 시각(한국)</th><th>결과</th><th class="num">요청</th><th class="num">성공</th><th class="num">차단</th><th class="num">새 항목</th><th class="num">누적</th></tr></thead><tbody>' +
+    CM.runs.slice().reverse().map((r) => `<tr style="cursor:default"><td>${esc(r.run_kst.replace('T', ' ').slice(0, 16))}</td><td class="${r.status === 'completed' ? 'yes' : 'no'}">${r.status === 'completed' ? '정상' : esc(r.status)}</td><td class="num">${r.requests}</td><td class="num">${r.ok}</td><td class="num">${r.blocked}</td><td class="num">${r.new_items}</td><td class="num">${nf.format(+r.total_items)}</td></tr>`).join('') + '</tbody></table></div>';
+  h += '<h2>대상 종목</h2><ul class="notes" style="margin:0;padding-left:18px;line-height:1.85;font-size:.92rem">' + I.map((x) => `<li><b>${esc(x.name)}</b>: ${x.tickers.map(esc).join(', ')}</li>`).join('') + '</ul>';
+  $('cbody').innerHTML = h;
+}
 function render() {
   document.querySelectorAll('.r2 [data-c]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.c === country)));
   document.querySelectorAll('.r2 [data-v]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === vw)));
   document.querySelectorAll('#ttabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
-  ['data', 'ind', 'matrix', 'notes'].forEach((s) => $(s).hidden = !D || s !== vw);
+  ['data', 'ind', 'matrix', 'notes', 'comm'].forEach((s) => $(s).hidden = !D || s !== vw);
   if (!D) return;
+  if (vw === 'comm') commview();
   $('fc').value = country;
   $('ctyl').textContent = country === 'ALL' ? '전체 4개국' : CN[country];
   $('h1').textContent = (country === 'ALL' ? '' : CN[country] + ' ') + '상장사 스크리너';
@@ -586,7 +617,7 @@ function render() {
 function fromHash() {
   const [c, v] = location.hash.slice(1).split('-');
   if (['ALL', 'US', 'JP', 'KR', 'CN'].includes((c || '').toUpperCase())) country = c.toUpperCase();
-  if (['data', 'ind', 'matrix', 'notes'].includes(v)) vw = v;
+  if (['data', 'ind', 'matrix', 'notes', 'comm'].includes(v)) vw = v;
 }
 const setHash = () => history.replaceState(null, '', '#' + country.toLowerCase() + '-' + vw);
 document.querySelectorAll('.r2 [data-c]').forEach((b) => b.addEventListener('click', () => { country = b.dataset.c; $('fb').value = 'ALL'; setHash(); render(); }));
