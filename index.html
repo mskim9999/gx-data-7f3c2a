@@ -94,6 +94,10 @@ thead th.st{z-index:4}
 .wn{flex:none;padding:1px 6px;border:1px solid #e3a008;border-radius:3px;color:#92610a;background:#fff8e6;font-size:.68rem;font-weight:700}
 .warnbox{margin:14px 0 0;padding:10px 12px;border:1px solid #e3a008;border-radius:4px;background:#fff8e6;color:#6b4a08;font-size:.84rem}
 #ind tbody tr{cursor:pointer}
+/* 머리글 바로 밑 가로 스크롤 막대: 머리글 아래쪽 여백에 붙어 표와 함께 움직인다 */
+.hbar{position:sticky;top:58px;left:0;z-index:6;width:100%;height:18px;margin-bottom:-18px;overflow-x:scroll;overflow-y:hidden;background:#fff;scrollbar-color:#f07c00 #f1f2f4}
+#hbin{height:1px}
+#th th{height:80px;padding-bottom:24px}
 .cftog{height:40px;margin-top:18px;padding:0 18px;border:0;border-radius:4px;background:#f07c00;color:#fff;font-size:.9rem;font-weight:750}
 .cftog:hover{background:#d96f00}
 table{min-width:max-content}
@@ -214,7 +218,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
       </div>
       <button class="dl" id="csv2" aria-label="보이는 표를 CSV로 저장" title="CSV 저장"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg></button>
     </div>
-    <div class="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table><div class="empty" id="none" hidden>조건에 맞는 기업이 없습니다.</div></div>
+    <div class="tw" id="tw"><div class="hbar" id="hbar" aria-hidden="true"><div id="hbin"></div></div><table><thead id="th"></thead><tbody id="tb"></tbody></table><div class="empty" id="none" hidden>조건에 맞는 기업이 없습니다.</div></div>
     <div class="pager"><span id="pinfo"></span><div><button id="pf" aria-label="처음">«</button><button id="pp" aria-label="이전 쪽">‹</button><button id="pn" aria-label="다음 쪽">›</button></div></div>
     <p class="foot">금액은 각 회사의 보고 통화(달러·엔·원·위안) 그대로입니다. 금액 열 정렬은 통화가 섞여도 비교되도록 시가총액에서 구한 환율로 원화 환산해 정렬합니다(계산값).<br>
       매출 증감·영업이익률·순이익률·부채비율은 수집한 값으로 계산한 값입니다. 행을 누르면 3개 연도 수치가 나옵니다.</p>
@@ -480,7 +484,11 @@ function draw() {
     `<td class="${c.n ? 'num ' : ''}${c.st ? 'st ' : ''}${c.w ? 'w ' : ''}${c.c ? c.c(r) : ''}"${c.w ? ` title="${esc(c.v(r))}"` : ''}>${c.html ? c.html(r) : esc(c.v(r))}</td>`).join('') + '</tr>').join('');
   $('pinfo').textContent = view.length ? `${nf.format(page * PER + 1)}–${nf.format(Math.min(view.length, page * PER + PER))} / ${nf.format(view.length)}개` : '';
   $('pp').disabled = $('pf').disabled = page === 0; $('pn').disabled = page >= pages - 1;
+  $('hbin').style.width = $('tw').querySelector('table').scrollWidth + 'px'; $('hbar').scrollLeft = $('tw').scrollLeft;
 }
+$('hbar').addEventListener('scroll', () => { if ($('tw').scrollLeft !== $('hbar').scrollLeft) $('tw').scrollLeft = $('hbar').scrollLeft; });
+$('tw').addEventListener('scroll', () => { if ($('hbar').scrollLeft !== $('tw').scrollLeft) $('hbar').scrollLeft = $('tw').scrollLeft; });
+addEventListener('resize', () => { if (D) $('hbin').style.width = $('tw').querySelector('table').scrollWidth + 'px'; });
 function csv() {
   const cols = COLS[tab], q = (s) => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   const lines = [['순위', ...cols.map((c) => c.l), ...(tab === 'ov' ? [] : ['보고 통화'])].map(q).join(',')];
