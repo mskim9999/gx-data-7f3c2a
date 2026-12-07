@@ -161,7 +161,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
 <header class="top">
   <div class="in">
     <div class="r1">
-      <div class="brand">GlobalEquity<i>.data</i> <small>상장사 수집 데이터</small></div>
+      <a class="brand" href="./" title="처음 화면으로" style="color:#fff;text-decoration:none">한글 북모임 <small>상장사 수집 데이터</small></a>
       <label class="hs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="fq" type="search" placeholder="기업명, 티커 검색…" aria-label="기업명·티커 검색"><kbd>/</kbd></label>
       <div class="snap">시세 기준일 <b id="snapd">—</b></div>
@@ -623,8 +623,10 @@ const setHash = () => history.replaceState(null, '', '#' + country.toLowerCase()
 document.querySelectorAll('.r2 [data-c]').forEach((b) => b.addEventListener('click', () => { country = b.dataset.c; $('fb').value = 'ALL'; setHash(); render(); }));
 document.querySelectorAll('.r2 [data-v]').forEach((b) => b.addEventListener('click', () => { vw = b.dataset.v; setHash(); render(); }));
 window.addEventListener('hashchange', () => { closeD(); fromHash(); render(); });
-$('strip').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $('fb').value = b.dataset.b; syncStrip(); inds(); apply(); cov(); indview(); if (vw === 'notes') { vw = 'data'; setHash(); render(); } });
-$('fb').addEventListener('change', () => { syncStrip(); inds(); apply(); cov(); indview(); });
+$('strip').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $('fb').value = b.dataset.b; if (pickCountry()) return; syncStrip(); inds(); apply(); cov(); indview(); if (vw === 'notes') { vw = 'data'; setHash(); render(); } });
+// 전체 국가 상태에서 특정 시장을 고르면 그 시장의 국가를 자동으로 고른다(업종 목록이 바로 나오도록)
+function pickCountry() { const v = $('fb').value; if (country !== 'ALL' || v === 'ALL') return false; country = v.split('|')[0]; setHash(); render(); return true; }
+$('fb').addEventListener('change', () => { if (pickCountry()) return; syncStrip(); inds(); apply(); cov(); indview(); });
 ['fi', 'fp'].forEach((id) => $(id).addEventListener('change', apply));
 $('fc').addEventListener('change', () => { country = $('fc').value; $('fb').value = 'ALL'; setHash(); render(); });
 const cfLabel = () => { const open = !$('cfbox').hidden, n = conds.filter(active).length;
