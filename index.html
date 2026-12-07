@@ -236,7 +236,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
     <div class="tw" id="tw"><div class="hbar" id="hbar" aria-hidden="true"><div id="hbin"></div></div><table><thead id="th"></thead><tbody id="tb"></tbody></table><div class="empty" id="none" hidden>조건에 맞는 기업이 없습니다.</div></div>
     <div class="pager"><span id="pinfo"></span><div><button id="pf" aria-label="처음">«</button><button id="pp" aria-label="이전 쪽">‹</button><button id="pn" aria-label="다음 쪽">›</button></div></div>
     <p class="foot">금액은 각 회사의 보고 통화(달러·엔·원·위안) 그대로입니다. 금액 열 정렬은 통화가 섞여도 비교되도록 시가총액에서 구한 환율로 원화 환산해 정렬합니다(계산값).<br>
-      매출 증감·영업이익률·순이익률·부채비율은 수집한 값으로 계산한 값입니다. 행을 누르면 3개 연도 수치가 나옵니다.</p>
+      매출 증감·영업이익률·순이익률·부채비율은 수집한 값으로 계산한 값입니다. 행을 누르면 3개 연도 수치가 나옵니다. 어느 탭에서든 처음 순서는 시가총액 큰 순이고, 머리글을 누르면 그 항목으로 정렬됩니다.</p>
   </section>
 
   <section id="ind" hidden class="sec2">
@@ -406,7 +406,8 @@ const DESC = {
   '시세·시총': '주가와 시가총액을 수집했는지.', '연간 재무': '연간 재무제표 수치를 수집했는지.', '매출 연수': '매출을 몇 개 연도 확보했는지.', '최근 12개월': '최근 12개월 실적을 수집했는지.',
   '기업 수': '그 업종에 속한 보통주 기업 수.', '적자 기업': '순이익이 0 이하인 기업의 비율.',
 };
-const DEF_SORT ={ov: [4, -1], va: [2, -1], pl: [2, -1], cf: [2, -1], bs: [2, -1], tt: [3, -1], ck: [0, 1]};
+// 기본 정렬은 모든 탭에서 시가총액 큰 순(sortI = -1). 머리글을 누르면 그 열로 정렬한다.
+const DEF_SORT ={ov: [-1, -1], va: [-1, -1], pl: [-1, -1], cf: [-1, -1], bs: [-1, -1], tt: [-1, -1], ck: [-1, -1]};
 
 const PRESETS = [
   ['top', '시가총액 상위', null],
@@ -452,7 +453,7 @@ const condOK = (r) => conds.every((c) => { if (!active(c)) return true; const f 
 const PB = {ALL: () => true, A: (r) => per(r) != null && per(r) < 10, B: (r) => per(r) >= 10 && per(r) < 20, C: (r) => per(r) >= 20 && per(r) < 40, D: (r) => per(r) >= 40, L: isLoss, X: (r) => per(r) == null && !isLoss(r)};
 const FS = {ALL: () => true, ANN: (r) => !!r.fy, NOANN: (r) => !r.fy, TTM: (r) => !!r.tt, NOTTM: (r) => !r.tt, NOPX: (r) => r.mc == null};
 
-let D, country = 'ALL', vw = 'data', tab = 'ov', sortI = 4, sortD = -1, preset = 'top', view = [], page = 0;
+let D, country = 'ALL', vw = 'data', tab = 'ov', sortI = -1, sortD = -1, preset = 'top', view = [], page = 0;
 const PER = 50;
 
 function base() {
@@ -506,7 +507,7 @@ function apply() {
   const F = B.filter((r) => fm(r.mc) && fg(growth(r)) && fs(r) && fp(r) && (fi === 'ALL' || r.ind === fi) && condOK(r) && (!q || (r.n || '').toLowerCase().includes(q) || String(r.t).toLowerCase().includes(q)));
   $('chips').innerHTML = PRESETS.map(([k, l, f]) => `<button class="chip" data-p="${k}" aria-pressed="${preset === k}">${l}<span class="k">${nf.format(f ? F.filter(f).length : F.length)}</span></button>`).join('');
   view = pf ? F.filter(pf) : F;
-  const s = COLS[tab][sortI], d = sortD;
+  const s = sortI < 0 ? MC : COLS[tab][sortI], d = sortD;
   const key = view.map((r) => [s.s(r), r]);
   key.sort((a, b) => { const x = a[0], y = b[0]; if (x == null || x === '') return y == null || y === '' ? 0 : 1; if (y == null || y === '') return -1;
     return typeof x === 'string' ? d * x.localeCompare(y, 'ko') : d * (x - y); });
@@ -518,7 +519,7 @@ function apply() {
   draw();
 }
 function head() {
-  $('th').innerHTML = '<tr><th class="rk">#</th>' + COLS[tab].map((c, i) => `<th class="s${c.n ? ' num' : ''}${c.st ? ' st' : ''}" data-i="${i}" data-tip="${esc(DESC[c.l] || '')}" aria-sort="${i === sortI ? (sortD > 0 ? 'ascending' : 'descending') : 'none'}">${c.l}<span class="ar"><i></i><i></i></span></th>`).join('') + '</tr>';
+  $('th').innerHTML = '<tr><th class="rk">#</th>' + COLS[tab].map((c, i) => `<th class="s${c.n ? ' num' : ''}${c.st ? ' st' : ''}" data-i="${i}" data-tip="${esc(DESC[c.l] || '')}" aria-sort="${i === sortI || (sortI < 0 && c === MC) ? (sortD > 0 ? 'ascending' : 'descending') : 'none'}">${c.l}<span class="ar"><i></i><i></i></span></th>`).join('') + '</tr>';
 }
 function draw() {
   head();
