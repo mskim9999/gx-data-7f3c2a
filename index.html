@@ -57,7 +57,7 @@ a{color:var(--blue)}
 .applied b{min-width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#c3c8ce;color:#fff;font-size:.72rem}
 .applied.on b{background:var(--blue)}
 .reset{border:0;background:none;color:var(--blue);font-size:.84rem;font-weight:650;padding:0}
-.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px}
+.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px}
 .fl{display:flex;flex-direction:column;gap:6px;font-size:.82rem;font-weight:650;color:#333}
 .fl select{height:42px;padding:0 12px;border:1px solid var(--chip);border-radius:4px;background:#fff;font-size:15px;color:#333}
 /* 표 */
@@ -185,20 +185,13 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
 
     <div class="fh"><h2>필터</h2><span class="applied" id="ap">적용된 필터 <b id="apn">0</b></span></div>
     <div class="fgrid">
+      <label class="fl">국가<select id="fc">
+        <option value="ALL">전체</option><option value="US">미국</option><option value="JP">일본</option><option value="KR">한국</option><option value="CN">중국</option></select></label>
       <label class="fl">시장<select id="fb"></select></label>
       <label class="fl">업종<select id="fi"></select></label>
       <label class="fl">PER(계산값)<select id="fp">
         <option value="ALL">전체</option><option value="A">10배 미만</option><option value="B">10~20배</option><option value="C">20~40배</option>
         <option value="D">40배 이상</option><option value="L">적자</option><option value="X">계산 불가</option></select></label>
-      <label class="fl">시가총액(원화 환산)<select id="fm">
-        <option value="ALL">전체</option><option value="A">10조 원 이상</option><option value="B">1조~10조 원</option>
-        <option value="C">1천억~1조 원</option><option value="D">1천억 원 미만</option><option value="X">시가총액 없음</option></select></label>
-      <label class="fl">매출 증감(최근 결산, 전년 대비)<select id="fg">
-        <option value="ALL">전체</option><option value="A">+20% 이상</option><option value="B">0~+20%</option>
-        <option value="C">감소</option><option value="X">계산 불가</option></select></label>
-      <label class="fl">수집 상태<select id="fs">
-        <option value="ALL">전체</option><option value="ANN">연간 재무 있음</option><option value="NOANN">연간 재무 없음</option>
-        <option value="TTM">최근 12개월 있음</option><option value="NOTTM">최근 12개월 없음</option><option value="NOPX">시세·시총 없음</option></select></label>
     </div>
 
     <button class="cftog" id="cftog" aria-expanded="false" aria-controls="cfbox">조합 필터 펼치기 ▾</button>
@@ -393,15 +386,21 @@ const CF = [
   ['cfyr', '영업현금흐름 플러스 연수(최근 3년)', '년', (r) => r.a_cfo ? r.a_cfo.filter((v) => v > 0).length : null],
   ['der', '부채비율(총부채÷자본)', '%', h100(der)], ['mc', '시가총액', '조 원', (r) => r.mc == null ? null : r.mc / 1e6],
   ['rev', '매출(최근 결산)', '억 원', eok((r) => L(r, 'a_revenue'))], ['ni', '순이익(최근 결산)', '억 원', eok((r) => L(r, 'a_net_income_parent'))],
+  // 고르는 항목: 값 함수가 (기업, 선택값) → 참/거짓, 다섯째가 선택지
+  ['st', '수집 상태', '', (r, v) => ({ANN: !!r.fy, NOANN: !r.fy, TTM: !!r.tt, NOTTM: !r.tt, NOPX: r.mc == null})[v],
+    [['ANN', '연간 재무 있음'], ['NOANN', '연간 재무 없음'], ['TTM', '최근 12개월 있음'], ['NOTTM', '최근 12개월 없음'], ['NOPX', '시세·시총 없음']]],
 ];
+const cfOf = (k) => CF.find((x) => x[0] === k);
+const active = (c) => c.v !== '' && (cfOf(c.k)[4] ? true : !isNaN(+c.v));
 const defConds = () => [{k: 'per', op: 'le', v: ''}, {k: 'roe', op: 'ge', v: ''}, {k: 'cfo', op: 'ge', v: ''}];
 let conds = defConds();
 function drawCF() {
   $('cf').innerHTML = conds.map((c, i) => `<div class="cfr" data-i="${i}"><select class="ck" aria-label="항목">${CF.map(([k, l]) => `<option value="${k}"${k === c.k ? ' selected' : ''}>${l}</option>`).join('')}</select>
-    <select class="co2" aria-label="조건"><option value="ge"${c.op === 'ge' ? ' selected' : ''}>이상</option><option value="le"${c.op === 'le' ? ' selected' : ''}>이하</option></select>
-    <input class="cv" type="number" step="any" inputmode="decimal" placeholder="값" value="${esc(c.v)}" aria-label="값"><span class="u">${CF.find((x) => x[0] === c.k)[2]}</span><button class="rm" aria-label="조건 삭제">✕</button></div>`).join('');
+    ${cfOf(c.k)[4] ? `<select class="co2" aria-label="조건" disabled><option value="ge">＝</option></select><select class="cv" aria-label="값" style="grid-column:span 2"><option value="">선택</option>${cfOf(c.k)[4].map(([v, l]) => `<option value="${v}"${v === c.v ? ' selected' : ''}>${l}</option>`).join('')}</select>`
+      : `<select class="co2" aria-label="조건"><option value="ge"${c.op === 'ge' ? ' selected' : ''}>이상</option><option value="le"${c.op === 'le' ? ' selected' : ''}>이하</option></select>
+    <input class="cv" type="number" step="any" inputmode="decimal" placeholder="값" value="${esc(c.v)}" aria-label="값"><span class="u">${cfOf(c.k)[2]}</span>`}<button class="rm" aria-label="조건 삭제">✕</button></div>`).join('');
 }
-const condOK = (r) => conds.every((c) => { if (c.v === '' || isNaN(+c.v)) return true; const v = CF.find((x) => x[0] === c.k)[3](r); return v != null && isFinite(v) && (c.op === 'ge' ? v >= +c.v : v <= +c.v); });
+const condOK = (r) => conds.every((c) => { if (!active(c)) return true; const f = cfOf(c.k); if (f[4]) return !!f[3](r, c.v); const v = f[3](r); return v != null && isFinite(v) && (c.op === 'ge' ? v >= +c.v : v <= +c.v); });
 const PB = {ALL: () => true, A: (r) => per(r) != null && per(r) < 10, B: (r) => per(r) >= 10 && per(r) < 20, C: (r) => per(r) >= 20 && per(r) < 40, D: (r) => per(r) >= 40, L: isLoss, X: (r) => per(r) == null && !isLoss(r)};
 const FS = {ALL: () => true, ANN: (r) => !!r.fy, NOANN: (r) => !r.fy, TTM: (r) => !!r.tt, NOTTM: (r) => !r.tt, NOPX: (r) => r.mc == null};
 
@@ -454,7 +453,7 @@ const syncStrip = () => $('strip').querySelectorAll('button').forEach((b) => b.s
 
 function apply() {
   const B = base(), q = $('fq').value.trim().toLowerCase();
-  const fm = MCB[$('fm').value], fg = GB[$('fg').value], fs = FS[$('fs').value], fp = PB[$('fp').value], fi = $('fi').value;
+  const fm = () => true, fg = fm, fs = fm, fp = PB[$('fp').value], fi = $('fi').value;
   const pf = (PRESETS.find((p) => p[0] === preset) || [])[2];
   const F = B.filter((r) => fm(r.mc) && fg(growth(r)) && fs(r) && fp(r) && (fi === 'ALL' || r.ind === fi) && condOK(r) && (!q || (r.n || '').toLowerCase().includes(q) || String(r.t).toLowerCase().includes(q)));
   $('chips').innerHTML = PRESETS.map(([k, l, f]) => `<button class="chip" data-p="${k}" aria-pressed="${preset === k}">${l}<span class="k">${nf.format(f ? F.filter(f).length : F.length)}</span></button>`).join('');
@@ -466,7 +465,7 @@ function apply() {
   view = key.map((x) => x[1]);
   page = 0;
   $('cnt').textContent = nf.format(view.length);
-  const n = [$('fb').value !== 'ALL', $('fi').value !== 'ALL', $('fp').value !== 'ALL', $('fm').value !== 'ALL', $('fg').value !== 'ALL', $('fs').value !== 'ALL', preset !== 'top', !!q].filter(Boolean).length + conds.filter((c) => c.v !== '' && !isNaN(+c.v)).length;
+  const n = [country !== 'ALL', $('fb').value !== 'ALL', $('fi').value !== 'ALL', $('fp').value !== 'ALL', preset !== 'top', !!q].filter(Boolean).length + conds.filter(active).length;
   $('apn').textContent = n; $('ap').classList.toggle('on', n > 0); cfLabel();
   draw();
 }
@@ -539,6 +538,7 @@ function render() {
   document.querySelectorAll('#ttabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
   ['data', 'ind', 'matrix', 'notes'].forEach((s) => $(s).hidden = !D || s !== vw);
   if (!D) return;
+  $('fc').value = country;
   $('ctyl').textContent = country === 'ALL' ? '전체 4개국' : CN[country];
   $('h1').textContent = (country === 'ALL' ? '' : CN[country] + ' ') + '상장사 스크리너';
   $('itot').textContent = nf.format(D.rows.length);
@@ -555,15 +555,18 @@ document.querySelectorAll('.r2 [data-v]').forEach((b) => b.addEventListener('cli
 window.addEventListener('hashchange', () => { closeD(); fromHash(); render(); });
 $('strip').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $('fb').value = b.dataset.b; syncStrip(); inds(); apply(); cov(); indview(); if (vw === 'notes') { vw = 'data'; setHash(); render(); } });
 $('fb').addEventListener('change', () => { syncStrip(); inds(); apply(); cov(); indview(); });
-['fm', 'fg', 'fs', 'fi', 'fp'].forEach((id) => $(id).addEventListener('change', apply));
-const cfLabel = () => { const open = !$('cfbox').hidden, n = conds.filter((c) => c.v !== '' && !isNaN(+c.v)).length;
+['fi', 'fp'].forEach((id) => $(id).addEventListener('change', apply));
+$('fc').addEventListener('change', () => { country = $('fc').value; $('fb').value = 'ALL'; setHash(); render(); });
+const cfLabel = () => { const open = !$('cfbox').hidden, n = conds.filter(active).length;
   $('cftog').textContent = (open ? '조합 필터 접기 ▴' : '조합 필터 펼치기 ▾') + (n ? ` · 적용 ${n}개` : ''); $('cftog').setAttribute('aria-expanded', String(open)); };
 $('cftog').addEventListener('click', () => { $('cfbox').hidden = !$('cfbox').hidden; cfLabel(); });
 $('cfadd').addEventListener('click', () => { const used = conds.map((c) => c.k); conds.push({k: (CF.find((x) => !used.includes(x[0])) || CF[0])[0], op: 'ge', v: ''}); drawCF(); });
 $('cf').addEventListener('click', (e) => { if (!e.target.closest('.rm')) return; conds.splice(+e.target.closest('.cfr').dataset.i, 1); drawCF(); apply(); });
 $('cf').addEventListener('change', (e) => { const row = e.target.closest('.cfr'); if (!row) return; const c = conds[+row.dataset.i];
-  c.k = row.querySelector('.ck').value; c.op = row.querySelector('.co2').value; c.v = row.querySelector('.cv').value; row.querySelector('.u').textContent = CF.find((x) => x[0] === c.k)[2]; apply(); });
-let ct; $('cf').addEventListener('input', (e) => { if (!e.target.classList.contains('cv')) return; clearTimeout(ct); ct = setTimeout(() => { conds[+e.target.closest('.cfr').dataset.i].v = e.target.value; apply(); }, 250); });
+  const nk = row.querySelector('.ck').value;
+  if (nk !== c.k && (cfOf(nk)[4] || cfOf(c.k)[4])) { c.k = nk; c.op = 'ge'; c.v = ''; drawCF(); apply(); return; }
+  c.k = nk; c.op = row.querySelector('.co2').value; c.v = row.querySelector('.cv').value; const u = row.querySelector('.u'); if (u) u.textContent = cfOf(c.k)[2]; apply(); });
+let ct; $('cf').addEventListener('input', (e) => { if (!e.target.matches('input.cv')) return; clearTimeout(ct); ct = setTimeout(() => { conds[+e.target.closest('.cfr').dataset.i].v = e.target.value; apply(); }, 250); });
 $('ith').addEventListener('click', (e) => { const th = e.target.closest('th'); if (!th) return; const k = th.dataset.k; if (k === iSort) iDir = -iDir; else { iSort = k; iDir = k === 'k' ? 1 : -1; } indview(); });
 $('itb').addEventListener('click', (e) => { const tr = e.target.closest('tr'); if (!tr) return; const k = iRows[+tr.dataset.i].k;
   vw = 'data'; tab = 'va'; [sortI, sortD] = DEF_SORT.va; preset = 'top'; setHash(); render(); $('fi').value = k; apply(); scrollTo(0, 0); });
@@ -578,7 +581,7 @@ $('ttabs').addEventListener('click', (e) => { const b = e.target.closest('button
   document.querySelectorAll('#ttabs button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.t === tab))); apply(); });
 $('th').addEventListener('click', (e) => { const th = e.target.closest('th.s'); if (!th) return; const i = +th.dataset.i;
   if (i === sortI) sortD = -sortD; else { sortI = i; sortD = COLS[tab][i].n ? -1 : 1; } apply(); });
-$('rst').addEventListener('click', () => { ['fb', 'fi', 'fp', 'fm', 'fg', 'fs'].forEach((id) => $(id).value = 'ALL'); $('fq').value = ''; conds = defConds(); drawCF(); preset = 'top'; tab = 'ov'; [sortI, sortD] = DEF_SORT.ov; syncStrip(); render(); });
+$('rst').addEventListener('click', () => { ['fb', 'fi', 'fp'].forEach((id) => $(id).value = 'ALL'); $('fq').value = ''; conds = defConds(); drawCF(); preset = 'top'; tab = 'ov'; [sortI, sortD] = DEF_SORT.ov; syncStrip(); render(); });
 $('csv').addEventListener('click', csv); $('csv2').addEventListener('click', csv);
 $('pf').addEventListener('click', () => { page = 0; draw(); });
 $('pp').addEventListener('click', () => { page--; draw(); });
