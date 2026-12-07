@@ -94,6 +94,8 @@ thead th.st{z-index:4}
 .wn{flex:none;padding:1px 6px;border:1px solid #e3a008;border-radius:3px;color:#92610a;background:#fff8e6;font-size:.68rem;font-weight:700}
 .warnbox{margin:14px 0 0;padding:10px 12px;border:1px solid #e3a008;border-radius:4px;background:#fff8e6;color:#6b4a08;font-size:.84rem}
 #ind tbody tr{cursor:pointer}
+.tip{position:fixed;z-index:60;max-width:320px;padding:9px 12px;border-radius:5px;background:#2b2f36;color:#fff;font-size:.8rem;line-height:1.55;box-shadow:0 6px 18px rgb(0 0 0/.25);pointer-events:none}
+th[data-tip]:not([data-tip=""]){cursor:help}
 /* 글자 크기 줄임(2026-12-07): 제목, 빠른 조건 칩, 표 값은 표 머리글(.8rem) 수준으로 */
 .ttl h1{font-size:1.2rem}
 .chip{height:32px;padding:0 12px;gap:7px;font-size:.8rem}
@@ -162,7 +164,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
       <div class="brand">GlobalEquity<i>.data</i> <small>상장사 수집 데이터</small></div>
       <label class="hs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="fq" type="search" placeholder="기업명, 티커 검색…" aria-label="기업명·티커 검색"><kbd>/</kbd></label>
-      <div class="snap">수집 기준일 <b>2026-12-06</b></div>
+      <div class="snap">시세 기준일 <b id="snapd">—</b></div>
     </div>
     <nav class="r2" aria-label="국가와 보기">
       <button data-c="ALL" aria-selected="true">전체</button>
@@ -255,7 +257,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
       <li><b>일본</b>: EDINET 공시. 2024년 4월 이후 분기보고서가 폐지돼 최근 12개월 실적은 반기 기준입니다. 총차입금은 아직 수집하지 않았습니다.</li>
       <li><b>한국</b>: DART 공시. 최근 12개월 실적은 분기 기준이며 407사만 확보했습니다.</li>
       <li><b>중국</b>: 연간 재무만 있고 분기·과거 연도는 아직 수집하지 않았습니다.</li>
-      <li>시세는 2026-12-03 전후 종가, 시가총액 원화 환산은 같은 날 환율 기준입니다.</li>
+      <li id="pxnote">시세 기준일은 나라마다 다를 수 있습니다.</li>
     </ul>
     <h2>값 읽는 법</h2>
     <ul>
@@ -266,7 +268,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
     </ul>
     <h2>가치 지표 계산 방법</h2>
     <ul>
-      <li>모두 수집한 값으로 계산한 값입니다. 분자는 2026-12-03 종가 기준 시가총액입니다.</li>
+      <li>모두 수집한 값으로 계산한 값입니다. 분자는 위 시세 기준일의 종가로 구한 시가총액입니다.</li>
       <li><b>PER</b> = 시가총액 ÷ 지배주주 순이익. 최근 12개월 순이익이 있으면 그것을, 없으면 최근 결산 순이익을 씁니다. 순이익이 0 이하면 "적자"로 적습니다.</li>
       <li><b>PBR</b> = 시가총액 ÷ 자본, <b>PSR</b> = 시가총액 ÷ 매출, <b>PCR</b> = 시가총액 ÷ 영업현금흐름.</li>
       <li><b>PEG</b> = PER ÷ 순이익 증가율(%). 증가율은 최근 결산 순이익을 전년과 비교한 한 해 값이라 변동이 큽니다. 두 해 모두 흑자이고 늘었을 때만 계산합니다.</li>
@@ -285,6 +287,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
   </section>
 </main>
 
+<div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dname"></aside>
 
@@ -368,7 +371,29 @@ const COLS = {
   ck: [CO, {l: '시장', v: (r) => r.b, s: (r) => r.b}, YN('시세·시총', (r) => r.mc != null), YN('연간 재무', (r) => !!r.fy), {l: '매출 연수', n: 1, v: (r) => r.ny ? r.ny + '년' : '—', s: (r) => r.ny, c: (r) => r.ny ? '' : 'dim'},
     YN('최근 12개월', (r) => !!r.tt), YN('영업현금흐름', (r) => L(r, 'a_cfo') != null), YN('총자산', (r) => r.b_total_assets != null), YN('총차입금', (r) => r.b_total_debt != null)]
 };
-const DEF_SORT = {ov: [4, -1], va: [2, -1], pl: [2, -1], cf: [2, -1], bs: [2, -1], tt: [3, -1], ck: [0, 1]};
+// 머리글에 마우스를 올리면 나오는 설명
+const DESC = {
+  '기업': '티커와 회사 이름. 행을 누르면 3개 연도 수치가 나옵니다.', '국가': '상장한 나라.', '시장': '상장한 거래소·시장 구분.', '업종': '각 나라 공식 분류에 따른 업종(미국 SIC, 일본 33업종, 한국 표준산업분류, 중국 증감회 분류).',
+  '시가총액': '주가 × 주식 수. 회사 전체의 시장 가격입니다. 비교를 위해 원화로 환산했습니다.', '시가총액 합': '그 업종 기업들의 시가총액을 모두 더한 값(원화 환산).',
+  '주가': '시세 기준일의 종가(현지 통화).', '최근 결산': '가장 최근 연간 결산일. 재무 수치는 이 결산 기준입니다.',
+  '매출': '한 해 동안 물건·서비스를 팔아 번 총액(최근 결산, 보고 통화).', '매출 증감': '최근 결산 매출이 바로 전 해보다 얼마나 늘거나 줄었는지(계산값).',
+  '매출총이익': '매출에서 매출원가를 뺀 이익.', '영업이익': '본업에서 번 이익. 매출에서 원가와 판매·관리비를 뺀 값.', '영업이익률': '영업이익 ÷ 매출. 본업의 수익성을 보여 줍니다. 높을수록 좋습니다.',
+  '지배주주 순이익': '세금까지 낸 뒤 모회사 주주 몫으로 남은 이익.', '순이익률': '순이익 ÷ 매출.', '순이익 증감': '최근 결산 순이익이 전년보다 얼마나 늘었는지. 두 해 모두 흑자일 때만 계산합니다.',
+  'PER': '주가수익비율 = 시가총액 ÷ 순이익. 지금 이익으로 시가총액을 버는 데 몇 년 걸리는지입니다. 낮으면 이익에 비해 싸게, 높으면 성장 기대가 크게 반영된 것입니다. 최근 12개월 순이익을 우선 씁니다.',
+  'PBR': '주가순자산비율 = 시가총액 ÷ 자본. 장부상 순자산의 몇 배에 거래되는지입니다. 은행·보험 등 자산 중심 업종에서 많이 봅니다.',
+  'PSR': '주가매출비율 = 시가총액 ÷ 매출. 아직 이익이 적은 성장 기업을 볼 때 씁니다.',
+  'PCR': '주가현금흐름비율 = 시가총액 ÷ 영업현금흐름. 회계상 이익 대신 실제 들어온 현금으로 본 값입니다.',
+  'PEG': 'PER ÷ 순이익 증가율(%). 성장 속도에 비해 주가가 비싼지 봅니다. 보통 1 아래면 성장에 비해 싸다고 봅니다. 증가율이 한 해 값이라 변동이 큽니다.',
+  'ROE': '자기자본이익률 = 순이익 ÷ 자본. 주주 돈으로 얼마나 벌었는지입니다. 꾸준히 15% 이상이면 우수하다고 봅니다.',
+  '영업현금흐름': '본업에서 실제로 들어온 현금(최근 결산). 이익이 나도 이 값이 마이너스면 주의가 필요합니다.', '설비투자': '공장·설비 등에 쓴 돈(지출을 양수로 표시).',
+  '잉여현금흐름': '영업현금흐름 − 설비투자. 투자하고도 남아 배당·자사주·부채 상환에 쓸 수 있는 현금입니다.', 'FCF 수익률': '잉여현금흐름 ÷ 시가총액. 주가 대비 현금 창출력입니다. 높을수록 좋습니다.',
+  '총자산': '회사가 가진 자산 전체(부채 + 자본).', '총부채': '갚아야 할 돈 전체.', '자본': '총자산 − 총부채. 주주 몫의 순자산입니다.', '현금': '현금과 현금성 자산.', '총차입금': '이자를 내는 빚(단기·장기 차입금, 사채).',
+  '부채비율': '총부채 ÷ 자본. 낮을수록 재무가 안정적입니다. 금융업은 구조가 달라 높게 나옵니다.',
+  '합산 기준': '최근 12개월 값을 분기 합산으로 구했는지 반기 합산으로 구했는지.', '기준일': '최근 12개월 값의 마지막 날.',
+  '시세·시총': '주가와 시가총액을 수집했는지.', '연간 재무': '연간 재무제표 수치를 수집했는지.', '매출 연수': '매출을 몇 개 연도 확보했는지.', '최근 12개월': '최근 12개월 실적을 수집했는지.',
+  '기업 수': '그 업종에 속한 보통주 기업 수.', '적자 기업': '순이익이 0 이하인 기업의 비율.',
+};
+const DEF_SORT ={ov: [4, -1], va: [2, -1], pl: [2, -1], cf: [2, -1], bs: [2, -1], tt: [3, -1], ck: [0, 1]};
 
 const PRESETS = [
   ['top', '시가총액 상위', null],
@@ -454,7 +479,7 @@ function indview() {
     return {k, n: a.length, mc: a.reduce((s, r) => s + (r.mc || 0), 0) || null, per: med(a.map(per)), pbr: med(a.map(pbr)), psr: med(a.map(psr)), roe: med(a.map(roe)), opm: med(a.map(opm)), g: med(a.map(growth)), fy: med(a.map(fcfy)),
       loss: e.length >= 3 ? e.filter(isLoss).length / e.length : null}; });
   iRows.sort((a, b) => { const x = a[iSort], y = b[iSort]; if (x == null) return y == null ? 0 : 1; if (y == null) return -1; return typeof x === 'string' ? iDir * x.localeCompare(y, 'ko') : iDir * (x - y); });
-  $('ith').innerHTML = '<tr>' + ICOLS.map(([l, k], i) => `<th class="s${i ? ' num' : ' st'}" data-k="${k}" aria-sort="${k === iSort ? (iDir > 0 ? 'ascending' : 'descending') : 'none'}">${l}${i > 2 ? ' 중앙값' : ''}<span class="ar"><i></i><i></i></span></th>`).join('').replace('적자 기업 중앙값', '적자 기업 비율') + '</tr>';
+  $('ith').innerHTML = '<tr>' + ICOLS.map(([l, k], i) => `<th class="s${i ? ' num' : ' st'}" data-k="${k}" data-tip="${esc((DESC[l] || '') + (i > 2 && l !== '적자 기업' ? ' 여기서는 업종 내 중앙값(가운데 값)입니다.' : ''))}" aria-sort="${k === iSort ? (iDir > 0 ? 'ascending' : 'descending') : 'none'}">${l}${i > 2 ? ' 중앙값' : ''}<span class="ar"><i></i><i></i></span></th>`).join('').replace('적자 기업 중앙값', '적자 기업 비율') + '</tr>';
   $('itb').innerHTML = iRows.map((x, i) => `<tr data-i="${i}"><td class="st w" title="${esc(x.k)}"><b>${esc(x.k)}</b></td><td class="num">${nf.format(x.n)}</td><td class="num">${won(x.mc)}</td>
     <td class="num">${mult(x.per)}</td><td class="num">${mult(x.pbr)}</td><td class="num">${mult(x.psr)}</td><td class="num ${sgn(x.roe)}">${pct0(x.roe)}</td><td class="num ${sgn(x.opm)}">${pct0(x.opm)}</td>
     <td class="num ${sgn2(x.g)}">${pct(x.g)}</td><td class="num ${sgn(x.fy)}">${pct0(x.fy)}</td><td class="num">${x.loss == null ? '—' : Math.round(x.loss * 100) + '%'}</td></tr>`).join('');
@@ -480,7 +505,7 @@ function apply() {
   draw();
 }
 function head() {
-  $('th').innerHTML = '<tr><th class="rk">#</th>' + COLS[tab].map((c, i) => `<th class="s${c.n ? ' num' : ''}${c.st ? ' st' : ''}" data-i="${i}" aria-sort="${i === sortI ? (sortD > 0 ? 'ascending' : 'descending') : 'none'}">${c.l}<span class="ar"><i></i><i></i></span></th>`).join('') + '</tr>';
+  $('th').innerHTML = '<tr><th class="rk">#</th>' + COLS[tab].map((c, i) => `<th class="s${c.n ? ' num' : ''}${c.st ? ' st' : ''}" data-i="${i}" data-tip="${esc(DESC[c.l] || '')}" aria-sort="${i === sortI ? (sortD > 0 ? 'ascending' : 'descending') : 'none'}">${c.l}<span class="ar"><i></i><i></i></span></th>`).join('') + '</tr>';
 }
 function draw() {
   head();
@@ -602,6 +627,12 @@ $('pp').addEventListener('click', () => { page--; draw(); });
 $('pn').addEventListener('click', () => { page++; draw(); });
 $('tb').addEventListener('click', (e) => { const tr = e.target.closest('tr'); if (tr) openD(view[+tr.dataset.i]); });
 $('scrim').addEventListener('click', closeD);
+// 머리글 설명 풍선
+const tip = $('tip');
+document.addEventListener('mouseover', (e) => { const th = e.target.closest && e.target.closest('th[data-tip]'); if (!th || !th.dataset.tip) { tip.hidden = true; return; }
+  tip.textContent = th.dataset.tip; tip.hidden = false; const r = th.getBoundingClientRect(), w = tip.offsetWidth;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = (r.bottom - 14) + 'px'; });
+document.addEventListener('scroll', () => { tip.hidden = true; }, true);
 
 drawCF(); fromHash(); render();
 (async () => {
@@ -622,6 +653,10 @@ drawCF(); fromHash(); render();
       if ((r.c === 'KR' && String(r.t)[0] === '9') || (r.c !== 'US' && r.mcl && r.b_total_assets > 0 && r.mcl / r.b_total_assets > 150)) r.q = 1;
     }
     D.rows.sort((a, b) => (b.mc ?? -1) - (a.mc ?? -1));
+    if (D.pxd) {
+      $('snapd').textContent = D.asof;
+      $('pxnote').textContent = `시세는 종가 기준입니다: 미국 ${D.pxd.US}, 일본 ${D.pxd.JP}, 한국 ${D.pxd.KR}, 중국 ${D.pxd.CN}. 새 종가를 받지 못한 일부 종목은 이전 날짜 값이 남아 있으며, 상세 화면의 주가 옆 날짜로 확인할 수 있습니다. 시가총액 원화 환산은 ${D.fxd} 환율(1달러 ${D.usdkrw.toLocaleString('ko-KR')}원) 기준입니다.`;
+    } else $('snapd').textContent = D.asof || '';
     $('loading').hidden = true;
     render();
   } catch (err) { $('loading').textContent = '데이터를 불러오지 못했습니다. 새로 고침해 주세요.'; }
