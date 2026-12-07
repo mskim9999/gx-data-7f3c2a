@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>미국 ETF 스크리너</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 스크리너형 화면: 검은 머리 막대(국가 메뉴) → 시장 띠 → 안내 띠 → 제목·건수 → 빠른 조건 칩 → 필터 → 탭별 표 → 상세 서랍 */
+:root{color-scheme:light;--ink:#1a1a1a;--sub:#5b636e;--line:#e1e4e8;--chip:#d4d9df;--blue:#1256a0;--blue2:#0f4c8f;--bar:#212121;--red:#d91400;--down:#0f5fd7;--soft:#f6f7f9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 "Pretendard","Noto Sans KR",Arial,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+a{color:var(--blue)}
+/* 머리 막대 */
+.top{background:var(--bar);color:#fff}
+.top .in{max-width:1640px;margin:0 auto;padding:0 24px}
+.r1{height:62px;display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:baseline;gap:6px;white-space:nowrap;font-weight:800;font-size:1.35rem;letter-spacing:-.03em}
+.brand i{font-style:normal;color:#9fc6ff}.brand small{font-size:.72rem;font-weight:600;color:#b8bec6;letter-spacing:0}
+.hs{flex:1;max-width:700px;height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:4px;background:#fff;color:#333}
+.hs svg{flex:none}.hs input{flex:1;height:100%;border:0;outline:0;background:transparent;font-size:.92rem}
+.hs kbd{font:600 .7rem/1 inherit;color:#666;border:1px solid #ccc;border-radius:3px;padding:3px 5px}
+.snap{margin-left:auto;white-space:nowrap;font-size:.78rem;color:#c9ced5}.snap b{color:#fff;font-weight:650}
+.r2{height:44px;display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none}
+.r2 button{flex:none;height:44px;padding:0 13px;border:0;background:transparent;color:#fff;font-size:.88rem;font-weight:700;white-space:nowrap;position:relative}
+.r2 button:hover{color:#9fc6ff}
+.r2 button[aria-selected=true]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:3px;background:#5aa2ff;border-radius:2px 2px 0 0}
+.r2 .sep{width:1px;height:18px;background:#555;margin:0 10px;flex:none}
+.r2 .v{font-weight:600;color:#d5dae0}
+/* 시장 띠 */
+.strip{border-bottom:1px solid var(--line);background:#fafbfc}
+.strip .in{max-width:1640px;margin:0 auto;padding:0 24px;display:flex;overflow-x:auto;scrollbar-width:thin}
+.strip button{height:32px;padding:0 11px;border:0;border-right:1px solid var(--line);background:transparent;color:#555;font-size:.8rem;white-space:nowrap}
+.strip button:first-child{border-left:1px solid var(--line)}
+.strip button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:750;box-shadow:inset 0 -2px 0 var(--ink)}
+.info{background:var(--blue2);color:#fff;font-size:.84rem;text-align:center;padding:10px 20px}
+.info b{font-weight:750}
+/* 본문 */
+.page{max-width:1640px;margin:0 auto;padding:34px 24px 60px}
+.ttl{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ttl h1{margin:0;font-size:1.65rem;font-weight:750;letter-spacing:-.03em}
+.ttl .found{margin-left:auto;color:var(--blue);font-size:.88rem;font-weight:700}
+.btn{height:40px;padding:0 20px;border:1px solid var(--blue);border-radius:4px;background:#fff;color:var(--blue);font-size:.9rem;font-weight:700}
+.btn.pri{background:var(--blue);color:#fff}
+.btn:hover{filter:brightness(.95)}
+.chips{display:flex;gap:10px;margin:22px 0 4px;padding-bottom:12px;overflow-x:auto;scrollbar-width:thin}
+.chip{flex:none;height:40px;display:flex;align-items:center;gap:9px;padding:0 16px;border:1px solid var(--chip);border-radius:999px;background:#fff;font-size:.92rem;font-weight:600;white-space:nowrap}
+.chip .k{color:var(--red);font-weight:750;font-variant-numeric:tabular-nums}
+.chip[aria-pressed=true]{border-color:var(--blue);background:#eef5ff;color:var(--blue)}
+.chip:hover{border-color:#8fa6c2}
+.fh{display:flex;align-items:center;gap:14px;margin:22px 0 14px}
+.fh h2{margin:0;font-size:1.1rem;font-weight:750}
+.applied{height:34px;display:flex;align-items:center;gap:8px;padding:0 6px 0 14px;border-radius:999px;background:var(--soft);font-size:.85rem;color:#444}
+.applied b{min-width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#c3c8ce;color:#fff;font-size:.72rem}
+.applied.on b{background:var(--blue)}
+.reset{border:0;background:none;color:var(--blue);font-size:.84rem;font-weight:650;padding:0}
+.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:.82rem;font-weight:650;color:#333}
+.fl select{height:42px;padding:0 12px;border:1px solid var(--chip);border-radius:4px;background:#fff;font-size:15px;color:#333}
+/* 표 */
+.tbar{display:flex;align-items:flex-end;gap:10px;margin-top:30px;border-bottom:1px solid var(--line)}
+.cty{height:40px;display:flex;align-items:center;gap:6px;padding:0 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:4px;background:#fff;font-size:.86rem;font-weight:700;box-shadow:0 1px 3px rgb(0 0 0/.06);white-space:nowrap}
+.ttabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1}
+.ttabs button{height:44px;padding:0 13px;border:0;background:none;color:#333;font-size:.92rem;white-space:nowrap;position:relative}
+.ttabs button[aria-selected=true]{color:var(--blue);font-weight:750}
+.ttabs button[aria-selected=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:3px;background:var(--blue)}
+.dl{width:40px;height:40px;margin-bottom:6px;display:grid;place-items:center;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--blue)}
+.tw{overflow:auto;max-height:calc(100vh - 120px);border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:.9rem}
+thead th{position:sticky;top:0;z-index:3;height:60px;padding:6px 14px;background:#fff;border-bottom:2px solid #d9dde2;font-size:.8rem;font-weight:750;color:#222;text-align:left;white-space:nowrap;vertical-align:middle}
+thead th.s{cursor:pointer;user-select:none}
+thead th .ar{display:inline-flex;flex-direction:column;margin-left:5px;vertical-align:middle;line-height:0;gap:1px}
+thead th .ar i{width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent}
+thead th .ar i:first-child{border-bottom:5px solid #b7bdc5}thead th .ar i:last-child{border-top:5px solid #b7bdc5}
+thead th[aria-sort=ascending] .ar i:first-child{border-bottom-color:#222}
+thead th[aria-sort=descending] .ar i:last-child{border-top-color:#222}
+td{height:46px;padding:4px 14px;border-bottom:1px solid #eceef1;white-space:nowrap;background:#fff}
+tbody tr{cursor:pointer}tbody tr:hover td{background:#f5f8fc}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+th.num{text-align:right}
+.rk{width:44px;color:#777;font-size:.8rem;text-align:right;padding-right:6px}
+.st{position:sticky;left:0;z-index:1;box-shadow:inset -1px 0 0 #e6e8eb}
+thead th.st{z-index:4}
+.co{display:flex;align-items:center;gap:12px}
+.co .tk{min-width:72px;font-weight:750;color:#111}
+.co .nm{max-width:240px;overflow:hidden;text-overflow:ellipsis;color:#333}
+.flag{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#eef1f5;color:#556;font-size:.6rem;font-weight:800}
+.up{color:var(--red)}.dn{color:var(--down)}.dim{color:#aab1ba}
+.yes{color:#0a7a3e;font-weight:800}.no{color:#c23a2b;font-weight:800}
+.mc{font-weight:700}
+.wn{flex:none;padding:1px 6px;border:1px solid #e3a008;border-radius:3px;color:#92610a;background:#fff8e6;font-size:.68rem;font-weight:700}
+.warnbox{margin:14px 0 0;padding:10px 12px;border:1px solid #e3a008;border-radius:4px;background:#fff8e6;color:#6b4a08;font-size:.84rem}
+#ind tbody tr{cursor:pointer}
+.tip{position:fixed;z-index:60;max-width:320px;padding:9px 12px;border-radius:5px;background:#2b2f36;color:#fff;font-size:.8rem;line-height:1.55;box-shadow:0 6px 18px rgb(0 0 0/.25);pointer-events:none}
+th[data-tip]:not([data-tip=""]){cursor:help}
+/* 글자 크기 줄임(2026-12-07): 제목, 빠른 조건 칩, 표 값은 표 머리글(.8rem) 수준으로 */
+.ttl h1{font-size:1.2rem}
+.chip{height:32px;padding:0 12px;gap:7px;font-size:.8rem}
+#data td{height:40px;font-size:.8rem}
+#data .rk{font-size:.74rem}
+/* 머리글 바로 밑 가로 스크롤 막대: 머리글 아래쪽 여백에 붙어 표와 함께 움직인다 */
+.hbar{position:sticky;top:58px;left:0;z-index:6;width:100%;height:18px;margin-bottom:-18px;overflow-x:scroll;overflow-y:hidden;background:#fff;scrollbar-color:#7d7d7d #f1f2f4}
+.tw{scrollbar-color:#7d7d7d #f1f2f4}
+#hbin{height:1px}
+#th th{height:80px;padding-bottom:24px}
+.cftog{height:40px;margin-top:18px;padding:0 18px;border:0;border-radius:4px;background:#f07c00;color:#fff;font-size:.9rem;font-weight:750}
+.cftog:hover{background:#d96f00}
+table{min-width:max-content}
+.cf{display:flex;flex-direction:column;gap:8px}
+.cfr{display:grid;grid-template-columns:minmax(0,280px) 110px 140px 60px 36px;gap:8px;align-items:center}
+.cfr select,.cfr input{height:40px;padding:0 10px;border:1px solid var(--chip);border-radius:4px;background:#fff;font-size:15px}
+.cfr input{text-align:right}.cfr .u{color:var(--sub);font-size:.84rem}
+.cfr .rm{width:36px;height:36px;border:1px solid var(--line);border-radius:4px;background:#fff;color:#777}
+@media(max-width:640px){.cfr{grid-template-columns:1fr 90px 90px 40px 36px}}
+td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;color:var(--sub);font-size:.86rem}
+.pager div{display:flex;gap:6px}
+.pager button{min-width:40px;height:36px;padding:0 10px;border:1px solid var(--chip);border-radius:4px;background:#fff}
+.pager button:disabled{opacity:.35;cursor:default}
+.foot{margin-top:6px;color:var(--sub);font-size:.78rem;line-height:1.7}
+.empty{padding:50px 10px;text-align:center;color:var(--sub)}
+.load{padding:120px 20px;text-align:center;color:var(--sub);font-size:.95rem}
+/* 수집 현황·설명 */
+.sec2 h2{margin:34px 0 12px;font-size:1.15rem;font-weight:750}
+.covgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px 36px}
+.frow{display:grid;grid-template-columns:130px minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:.86rem}
+.frow .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.track{height:12px;border-radius:2px;background:#eef0f3;overflow:hidden}.fill{height:100%;background:var(--blue)}
+.fill.low{background:#e3a008}.fill.none{background:#d4462f}
+.mx td,.mx th{text-align:right}.mx td:nth-child(-n+2),.mx th:nth-child(-n+2){text-align:left}
+.mx tr.tot td{font-weight:750;background:var(--soft)}.zero{color:#b9bfc7}
+.mx tbody tr{cursor:default}
+.notes ul{margin:0;padding-left:18px;line-height:1.85;color:#333;font-size:.92rem}
+/* 상세 서랍 */
+.scrim{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.32)}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:41;width:min(520px,100%);overflow:auto;background:#fff;box-shadow:-8px 0 30px rgb(0 0 0/.18);padding:0 0 30px}
+.dh{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;gap:12px;padding:20px 22px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;font-size:1.35rem;letter-spacing:-.02em}
+.dh p{margin:4px 0 0;color:var(--sub);font-size:.84rem}
+.dh .x{margin-left:auto;width:36px;height:36px;border:1px solid var(--line);border-radius:4px;background:#fff;font-size:1.1rem}
+.ds{padding:0 22px}
+.ds h3{margin:22px 0 10px;font-size:.95rem;font-weight:750}
+.kv{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.kv div{padding:10px 2px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:.86rem}
+.kv div:nth-child(odd){padding-right:14px}.kv div:nth-child(even){padding-left:14px;border-left:1px solid var(--line)}
+.kv dt{color:var(--sub)}.kv dd{margin:0;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.kv .w{grid-column:span 2;border-left:0!important;padding-left:2px!important}
+.mini{min-width:0;width:100%;font-size:.84rem}
+.mini th{position:static;height:36px;padding:4px 8px;font-size:.76rem;background:var(--soft);border-bottom:1px solid var(--line)}
+.mini td{height:36px;padding:4px 8px}.mini tbody tr{cursor:default}.mini tbody tr:hover td{background:#fff}
+[hidden]{display:none!important}
+@media(max-width:1000px){.fgrid{grid-template-columns:1fr 1fr}.snap{display:none}}
+@media(max-width:640px){.r1{height:auto;flex-wrap:wrap;gap:10px;padding:12px 0}.hs{order:3;flex-basis:100%;max-width:none}.top .in,.strip .in,.page{padding-left:14px;padding-right:14px}
+ .fgrid{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.kv div{padding:10px 2px!important;border-left:0!important}.ttl h1{font-size:1.35rem}.ttl .found{margin-left:0}.co .nm{max-width:120px}.hs kbd{display:none}.info{font-size:.78rem}}
+/* 주식·ETF 전환 */
+.seg{flex:none;display:flex;border:1px solid #777;border-radius:6px;overflow:hidden}
+.seg a{height:34px;padding:0 16px;display:grid;place-items:center;color:#d5dae0;font-size:.88rem;font-weight:750;text-decoration:none;white-space:nowrap}
+.seg a[aria-current=page]{background:#fff;color:#111}
+.seg a:not([aria-current]):hover{color:#9fc6ff}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <div class="r1">
+      <a class="brand" href="https://github.com/mskim9999/gx-data-7f3c2a" title="GitHub 저장소로 이동" style="color:#fff;text-decoration:none">한글 북모임 <small>미국 ETF 수집 데이터</small></a>
+      <nav class="seg" aria-label="주식·ETF 전환"><a href="./">주식</a><a href="etf.html" aria-current="page">ETF</a></nav>
+      <label class="hs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="fq" type="search" placeholder="ETF 이름, 티커 검색…" aria-label="ETF 이름·티커 검색"><kbd>/</kbd></label>
+      <div class="snap">시세 기준일 <b id="snapd">—</b></div>
+    </div>
+    <nav class="r2" aria-label="자산군과 보기" id="nav">
+      <span id="acs" style="display:contents"></span>
+      <span class="sep"></span>
+      <button class="v" data-v="data" aria-selected="true">스크리너</button>
+      <button class="v" data-v="cat" aria-selected="false">분류 비교</button>
+      <button class="v" data-v="notes" aria-selected="false">데이터 설명</button>
+    </nav>
+  </div>
+</header>
+<div class="info">미국 상장 ETF <b id="itot">—</b>개 · 레버리지·인버스 제외 · 금액은 달러 · 없는 값은 0으로 채우지 않고 <b>—</b>로 표시</div>
+
+<main class="page">
+  <div id="loading" class="load">데이터를 불러오는 중…</div>
+
+  <section id="data" hidden>
+    <div class="ttl">
+      <h1 id="h1">ETF 스크리너</h1>
+      <span class="found">ETF <span id="cnt">0</span>개 발견</span>
+      <button class="btn" id="csv">CSV 저장</button>
+      <button class="btn pri" id="rst">조건 초기화</button>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="빠른 조건"></div>
+
+    <div class="fh"><h2>필터</h2><span class="applied" id="ap">적용된 필터 <b id="apn">0</b></span></div>
+    <div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+      <label class="fl">자산군<select id="fa"></select></label>
+      <label class="fl">분류<select id="fk"></select></label>
+      <label class="fl">운용사<select id="ff"></select></label>
+      <label class="fl">보수<select id="fe">
+        <option value="ALL">전체</option><option value="A">0.1% 이하</option><option value="B">0.1~0.3%</option><option value="C">0.3~0.6%</option>
+        <option value="D">0.6% 초과</option><option value="X">값 없음</option></select></label>
+      <label class="fl">구성 종목 포함(상위 10개)<input id="fh" type="search" placeholder="예: NVDA" autocomplete="off" style="height:42px;padding:0 12px;border:1px solid var(--chip);border-radius:4px;font-size:15px;text-transform:uppercase"></label>
+    </div>
+
+    <button class="cftog" id="cftog" aria-expanded="false" aria-controls="cfbox">조합 필터 펼치기 ▾</button>
+    <div id="cfbox" hidden>
+      <p class="foot" style="margin:10px 0">항목을 여러 개 고르고 값을 넣으면 모든 조건을 만족하는 ETF만 나옵니다. 값이 없는 ETF는 빠집니다.</p>
+      <div id="cf" class="cf"></div>
+      <button class="btn" id="cfadd" style="height:36px;margin-top:10px">+ 조건 추가</button>
+    </div>
+
+    <div class="tbar">
+      <span class="cty" id="ctyl">전체</span>
+      <div class="ttabs" role="tablist" aria-label="표 항목" id="ttabs">
+        <button role="tab" data-t="ov" aria-selected="true">개요</button>
+        <button role="tab" data-t="rt" aria-selected="false">수익률</button>
+        <button role="tab" data-t="hd" aria-selected="false">구성</button>
+        <button role="tab" data-t="bi" aria-selected="false">기본 정보</button>
+      </div>
+      <button class="dl" id="csv2" aria-label="보이는 표를 CSV로 저장" title="CSV 저장"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg></button>
+    </div>
+    <div class="tw" id="tw"><div class="hbar" id="hbar" aria-hidden="true"><div id="hbin"></div></div><table><thead id="th"></thead><tbody id="tb"></tbody></table><div class="empty" id="none" hidden>조건에 맞는 ETF가 없습니다.</div></div>
+    <div class="pager"><span id="pinfo"></span><div><button id="pf" aria-label="처음">«</button><button id="pp" aria-label="이전 쪽">‹</button><button id="pn" aria-label="다음 쪽">›</button></div></div>
+    <p class="foot">수익률은 배당(분배금)을 다시 투자했다고 보고 계산한 값입니다(수정주가 기준, 계산값). 3년 수익률은 상장 3년이 안 된 ETF에는 없습니다.<br>
+      구성 종목은 수집 시점의 상위 10개까지만 있습니다. 행을 누르면 구성 종목과 업종 비중이 나옵니다.</p>
+  </section>
+
+  <section id="cat" hidden class="sec2">
+    <h1 style="margin:0;font-size:1.65rem;letter-spacing:-.03em">분류 비교</h1>
+    <p class="foot" id="catnote">분류별 ETF 수와 가운데 값(중앙값)입니다. 행을 누르면 그 분류의 ETF 목록으로 갑니다.</p>
+    <div class="tw" style="margin-top:14px"><table><thead id="ith"></thead><tbody id="itb"></tbody></table></div>
+  </section>
+
+  <section id="notes" hidden class="sec2 notes">
+    <h1 style="margin:0;font-size:1.65rem;letter-spacing:-.03em">데이터 설명</h1>
+    <h2>범위</h2>
+    <ul>
+      <li>미국에 상장된 ETF <b id="n1">—</b>개 가운데 레버리지·인버스 상품을 뺀 <b id="n2">—</b>개입니다.</li>
+      <li>레버리지·인버스는 이름 규칙으로 <b id="n3">—</b>개, 분류(Trading)로 <b id="n4">—</b>개를 뺐습니다. 이름과 분류로 거른 것이라 일부가 남아 있거나 잘못 빠졌을 수 있습니다.</li>
+      <li>ETN(상장지수증권)은 넣지 않았습니다.</li>
+    </ul>
+    <h2>출처와 기준일</h2>
+    <ul>
+      <li>ETF 목록: Nasdaq ETF 스크리너. 시세·순자산·보수·분배율·분류·운용사·구성 종목: Yahoo Finance.</li>
+      <li>시세 기준일은 <b id="n5">—</b> 종가이고, 수집한 날은 <b id="n6">—</b>입니다. 순자산·보수·구성 종목은 수집한 날 출처에 올라와 있던 값입니다.</li>
+    </ul>
+    <h2>값을 읽는 법</h2>
+    <ul>
+      <li>수익률(1개월~3년)은 수정주가로 계산한 값입니다. 분배금을 다시 투자했다고 본 수익률이라 가격만 본 수익률보다 높게 나옵니다. 분배금이 큰 옵션 수익형 ETF에서 차이가 큽니다.</li>
+      <li>3년 수익률과 3년 연환산은 3년 치 종가가 있는 ETF에만 있습니다. 1년 변동성은 최근 1년 일간 수익률의 표준편차를 1년으로 환산한 값입니다.</li>
+      <li>수정주가 수익률이 가격 수익률과 30%p 넘게 다르고 분배율로 설명되지 않는 ETF <b id="n7">—</b>개는 수익률을 비우고 ‘확인 필요’로 표시했습니다. 1년 수익률이 300%를 넘는 ETF도 ‘확인 필요’로 표시했습니다.</li>
+      <li>구성 종목은 상위 10개까지만 받을 수 있었습니다. 채권형·원자재형·옵션형은 구성 종목이 없는 경우가 많습니다. 비중이 100%를 넘게 나온 ETF는 구성 종목을 싣지 않았습니다.</li>
+      <li>자산군(주식·채권 등)은 출처의 분류 이름에서 이 화면이 나눈 것입니다(계산값). 분류가 없는 ETF는 자산군도 없습니다.</li>
+      <li>보수는 순보수(%)입니다. 다른 펀드나 BDC를 담는 ETF는 담은 펀드의 보수까지 합쳐져 3%를 넘기도 합니다.</li>
+      <li>기준가(NAV)와 괴리율은 출처의 갱신 시점이 시세와 달라 싣지 않았습니다.</li>
+    </ul>
+  </section>
+</main>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dname"></aside>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = new Intl.NumberFormat('ko-KR');
+const usd = (m) => { if (m == null) return '—'; const v = m * 1e6; return v >= 1e12 ? '$' + (v / 1e12).toFixed(2) + 'T' : v >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B' : '$' + (v / 1e6).toFixed(1) + 'M'; };
+const pc = (v, d = 1) => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d) + '%';
+const p0 = (v, d = 1) => v == null ? '—' : v.toFixed(d) + '%';
+const sg = (v) => v == null ? 'dim' : v > 0 ? 'up' : v < 0 ? 'dn' : '';
+const dm = (v) => v == null ? 'dim' : '';
+const age = (r) => r.inc ? (new Date(D.asof) - new Date(r.inc)) / 31557600000 : null;
+const ACS = ['주식', '채권', '옵션·대체', '원자재', '디지털 자산', '자산 배분', '부동산'];
+let D = null, ac = 'ALL', view = 'data', tab = 'ov', sortI = 3, sortD = -1, page = 0, preset = null, conds = [], list = [], catSort = ['n', -1];
+const PER = 50;
+
+const DESC = {
+  'ETF': 'ETF 티커와 이름입니다. 행을 누르면 구성 종목과 업종 비중이 나옵니다.', '운용사': 'ETF를 만들어 운용하는 회사입니다.', '분류': '출처가 붙인 ETF 분류입니다. 투자 대상과 방식을 나타냅니다(예: Large Blend는 미국 대형주 혼합).',
+  '자산군': '분류 이름에서 이 화면이 나눈 큰 묶음입니다(계산값).', '순자산': 'ETF가 굴리는 돈의 크기(달러)입니다. 클수록 거래가 쉽고 상장폐지 위험이 낮습니다.',
+  '보수': '1년에 순자산에서 떼어 가는 비용 비율(순보수)입니다. 낮을수록 좋습니다.', '분배율': '최근 1년 분배금을 현재 가격으로 나눈 비율입니다. 옵션 수익형 ETF는 매우 높게 나옵니다.',
+  '주가': '기준일 종가(달러)입니다.', '1개월': '최근 1개월 수익률(분배금 재투자 기준, 계산값)입니다.', '3개월': '최근 3개월 수익률(분배금 재투자 기준, 계산값)입니다.', '6개월': '최근 6개월 수익률(분배금 재투자 기준, 계산값)입니다.',
+  '1년': '최근 1년 수익률(분배금 재투자 기준, 계산값)입니다.', '3년': '최근 3년 누적 수익률(분배금 재투자 기준, 계산값)입니다. 상장 3년 미만이면 없습니다.', '3년 연환산': '3년 누적 수익률을 1년 단위 복리로 바꾼 값입니다.',
+  '변동성(1년)': '최근 1년 일간 수익률의 표준편차를 1년으로 환산한 값입니다. 클수록 가격이 많이 흔들렸습니다.', '최대 비중 종목': '가장 많이 담은 종목과 그 비중입니다.',
+  '상위 10개 비중': '많이 담은 10개 종목의 비중 합계입니다. 높을수록 소수 종목에 몰려 있습니다.', '주식 비중': '자산 가운데 주식의 비중입니다.', '채권 비중': '자산 가운데 채권의 비중입니다.', '현금 비중': '자산 가운데 현금성 자산의 비중입니다.',
+  '최대 업종': '주식 부분에서 비중이 가장 큰 업종과 그 비중입니다.', '상장일': 'ETF가 설정(상장)된 날입니다.', '상장 연수': '상장일부터 시세 기준일까지의 햇수입니다.', 'ETF 수': '이 분류에 속한 ETF 수입니다.', '순자산 합계': '이 분류 ETF의 순자산을 더한 값입니다.',
+};
+const top1 = (r) => r.h ? r.h[0] : null;
+const topSec = (r) => { if (!r.sec) return null; let i = 0; r.sec.forEach((v, j) => { if ((v || 0) > (r.sec[i] || 0)) i = j; }); return r.sec[i] ? [D.sec[i], r.sec[i]] : null; };
+const NAME = {l: 'ETF', st: 1, v: (r) => r.t, h: (r) => `<div class="co"><span class="tk">${esc(r.t)}</span><span class="nm" title="${esc(r.n)}">${esc(r.n)}</span>${r.chk ? '<span class="wn">확인 필요</span>' : ''}</div>`, x: (r) => r.t + ' ' + r.n};
+const N = (l, f, fmt, cls) => ({l, n: 1, v: f, h: (r) => `<span class="${(cls || dm)(f(r))}">${fmt(f(r))}</span>`, x: (r) => f(r) ?? ''});
+const T = (l, f) => ({l, v: (r) => f(r) || null, h: (r) => f(r) ? `<span title="${esc(f(r))}">${esc(f(r))}</span>` : '<span class="dim">—</span>', x: (r) => f(r) || '', w: 1});
+const C = {
+  fam: T('운용사', (r) => r.fam), cat: T('분류', (r) => r.cat), ac: T('자산군', (r) => r.ac),
+  aum: {l: '순자산', n: 1, v: (r) => r.aum, h: (r) => `<span class="mc ${dm(r.aum)}">${usd(r.aum)}</span>`, x: (r) => r.aum ?? ''},
+  er: N('보수', (r) => r.er, (v) => v == null ? '—' : v.toFixed(2) + '%'), yld: N('분배율', (r) => r.yld, (v) => p0(v, 2)),
+  p: N('주가', (r) => r.p, (v) => v == null ? '—' : '$' + v.toFixed(2)),
+  r1m: N('1개월', (r) => r.r1m, pc, sg), r3m: N('3개월', (r) => r.r3m, pc, sg), r6m: N('6개월', (r) => r.r6m, pc, sg), r1y: N('1년', (r) => r.r1y, pc, sg), r3y: N('3년', (r) => r.r3y, pc, sg), r3a: N('3년 연환산', (r) => r.r3a, pc, sg),
+  vol: N('변동성(1년)', (r) => r.vol, p0),
+  h1: {l: '최대 비중 종목', v: (r) => top1(r) ? top1(r)[2] : null, h: (r) => top1(r) ? `<b>${esc(top1(r)[0] || top1(r)[1])}</b> <span class="dim">${top1(r)[2].toFixed(1)}%</span>` : '<span class="dim">—</span>', x: (r) => top1(r) ? (top1(r)[0] || top1(r)[1]) + ' ' + top1(r)[2] + '%' : ''},
+  top: N('상위 10개 비중', (r) => r.top, p0),
+  ms: N('주식 비중', (r) => r.mix ? r.mix[0] : null, p0), mb: N('채권 비중', (r) => r.mix ? r.mix[1] : null, p0), mc: N('현금 비중', (r) => r.mix ? r.mix[2] : null, p0),
+  sec: {l: '최대 업종', v: (r) => topSec(r) ? topSec(r)[1] : null, h: (r) => topSec(r) ? `${topSec(r)[0]} <span class="dim">${topSec(r)[1].toFixed(1)}%</span>` : '<span class="dim">—</span>', x: (r) => topSec(r) ? topSec(r).join(' ') + '%' : ''},
+  inc: {l: '상장일', v: (r) => r.inc || null, h: (r) => r.inc || '<span class="dim">—</span>', x: (r) => r.inc || ''},
+  age: N('상장 연수', age, (v) => v == null ? '—' : v.toFixed(1) + '년'),
+};
+const COLS = {
+  ov: [NAME, C.fam, C.cat, C.aum, C.er, C.yld, C.r1y, C.r3y, C.h1, C.top, C.vol, C.age],
+  rt: [NAME, C.p, C.r1m, C.r3m, C.r6m, C.r1y, C.r3y, C.r3a, C.vol, C.yld, C.aum],
+  hd: [NAME, C.ac, C.h1, C.top, C.sec, C.ms, C.mb, C.mc, C.aum],
+  bi: [NAME, C.fam, C.ac, C.cat, C.inc, C.age, C.p, C.aum, C.er],
+};
+const DEF = {ov: 3, rt: 10, hd: 8, bi: 7};
+const CF = [['순자산', (r) => r.aum, '백만$'], ['보수', (r) => r.er, '%'], ['분배율', (r) => r.yld, '%'], ['주가', (r) => r.p, '$'], ['1개월 수익률', (r) => r.r1m, '%'], ['3개월 수익률', (r) => r.r3m, '%'], ['6개월 수익률', (r) => r.r6m, '%'],
+  ['1년 수익률', (r) => r.r1y, '%'], ['3년 수익률', (r) => r.r3y, '%'], ['3년 연환산 수익률', (r) => r.r3a, '%'], ['변동성(1년)', (r) => r.vol, '%'], ['상위 10개 비중', (r) => r.top, '%'], ['최대 비중 종목의 비중', (r) => top1(r) ? top1(r)[2] : null, '%'],
+  ['주식 비중', (r) => r.mix ? r.mix[0] : null, '%'], ['채권 비중', (r) => r.mix ? r.mix[1] : null, '%'], ['상장 연수', age, '년']];
+const PRESETS = [['순자산 100억 달러 이상', (r) => r.aum >= 10000], ['보수 0.1% 이하', (r) => r.er != null && r.er <= 0.1], ['분배율 4% 이상', (r) => r.yld >= 4], ['3년 수익률 50% 이상', (r) => r.r3y >= 50],
+  ['1년 수익률 20% 이상', (r) => r.r1y >= 20], ['상위 10개 비중 50% 이상', (r) => r.top >= 50], ['상장 10년 이상', (r) => age(r) >= 10]];
+
+function opts(id, arr, all) { const v = $(id).value; $(id).innerHTML = `<option value="ALL">${all}</option>` + arr.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${nf.format(n)})</option>`).join(''); $(id).value = arr.some(([k]) => k === v) ? v : 'ALL'; }
+function count(rows, f) { const m = new Map(); rows.forEach((r) => { const k = f(r); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }
+const base = () => ac === 'ALL' ? D.rows : D.rows.filter((r) => r.ac === ac);
+function selects() { const b = base(); opts('fk', count(b, (r) => r.cat).sort((a, b) => a[0].localeCompare(b[0])), '전체'); opts('ff', count(b, (r) => r.fam), '전체'); }
+function condOK(r) { return conds.every((c) => { if (c.v === '' || c.v == null || isNaN(+c.v)) return true; const x = CF[c.f][1](r); return x != null && (c.o === '>=' ? x >= +c.v : x <= +c.v); }); }
+const activeC = () => conds.filter((c) => c.v !== '' && c.v != null && !isNaN(+c.v)).length;
+function drawCF() {
+  $('cf').innerHTML = conds.map((c, i) => `<div class="cfr"><select data-i="${i}" data-k="f" aria-label="항목">${CF.map((f, j) => `<option value="${j}"${j === c.f ? ' selected' : ''}>${f[0]}</option>`).join('')}</select>
+    <select data-i="${i}" data-k="o" aria-label="조건"><option value=">="${c.o === '>=' ? ' selected' : ''}>이상</option><option value="<="${c.o === '<=' ? ' selected' : ''}>이하</option></select>
+    <input data-i="${i}" data-k="v" type="number" step="any" value="${esc(c.v)}" placeholder="값" aria-label="값"><span class="u">${CF[c.f][2]}</span><button class="rm" data-rm="${i}" aria-label="조건 삭제">×</button></div>`).join('');
+}
+function apply() {
+  const q = $('fq').value.trim().toLowerCase(), k = $('fk').value, f = $('ff').value, e = $('fe').value, hq = $('fh').value.trim().toUpperCase();
+  list = base().filter((r) => (!q || r.t.toLowerCase().includes(q) || r.n.toLowerCase().includes(q)) && (k === 'ALL' || r.cat === k) && (f === 'ALL' || r.fam === f)
+    && (e === 'ALL' || (e === 'X' ? r.er == null : r.er != null && (e === 'A' ? r.er <= 0.1 : e === 'B' ? r.er > 0.1 && r.er <= 0.3 : e === 'C' ? r.er > 0.3 && r.er <= 0.6 : r.er > 0.6)))
+    && (!hq || (r.h && r.h.some((x) => x[0] === hq))) && (preset == null || PRESETS[preset][1](r)) && condOK(r));
+  const c = COLS[tab][sortI];
+  list.sort((a, b) => { const x = c.v(a), y = c.v(b); if (x == null && y == null) return (b.aum || 0) - (a.aum || 0); if (x == null) return 1; if (y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortD; });
+  const n = (q ? 1 : 0) + [k, f, e].filter((v) => v !== 'ALL').length + (hq ? 1 : 0) + (preset != null ? 1 : 0) + activeC() + (ac !== 'ALL' ? 1 : 0);
+  $('apn').textContent = n; $('ap').classList.toggle('on', n > 0); $('cnt').textContent = nf.format(list.length); $('ctyl').textContent = ac === 'ALL' ? '전체' : ac;
+  $('fa').value = ac;
+}
+function draw() {
+  const cols = COLS[tab];
+  $('th').innerHTML = '<tr><th class="rk">#</th>' + cols.map((c, i) => `<th class="s${c.n ? ' num' : ''}${c.st ? ' st' : ''}" data-i="${i}" data-tip="${esc(DESC[c.l] || '')}" aria-sort="${i === sortI ? (sortD > 0 ? 'ascending' : 'descending') : 'none'}">${c.l}<span class="ar"><i></i><i></i></span></th>`).join('') + '</tr>';
+  const pages = Math.max(1, Math.ceil(list.length / PER)); page = Math.min(page, pages - 1);
+  const rows = list.slice(page * PER, page * PER + PER);
+  $('tb').innerHTML = rows.map((r, i) => `<tr data-t="${esc(r.t)}"><td class="rk">${page * PER + i + 1}</td>` + cols.map((c) => `<td class="${c.n ? 'num' : ''}${c.st ? ' st' : ''}${c.w ? ' w' : ''}">${c.h(r)}</td>`).join('') + '</tr>').join('');
+  $('none').hidden = list.length > 0;
+  $('pinfo').textContent = list.length ? `${nf.format(page * PER + 1)}–${nf.format(Math.min(list.length, page * PER + PER))} / ${nf.format(list.length)}` : '';
+  $('pf').disabled = $('pp').disabled = page === 0; $('pn').disabled = page >= pages - 1;
+  $('hbin').style.width = $('tw').querySelector('table').scrollWidth + 'px'; $('hbar').scrollLeft = $('tw').scrollLeft;
+}
+const refresh = () => { apply(); draw(); };
+$('hbar').addEventListener('scroll', () => { if ($('tw').scrollLeft !== $('hbar').scrollLeft) $('tw').scrollLeft = $('hbar').scrollLeft; });
+$('tw').addEventListener('scroll', () => { if ($('hbar').scrollLeft !== $('tw').scrollLeft) $('hbar').scrollLeft = $('tw').scrollLeft; });
+addEventListener('resize', () => { if (D) $('hbin').style.width = $('tw').querySelector('table').scrollWidth + 'px'; });
+function csv() {
+  const cols = COLS[tab], q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+  const out = [cols.map((c) => q(c.l)).join(',')].concat(list.map((r) => cols.map((c) => q(c.x(r))).join(','))).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + out], {type: 'text/csv'})); a.download = `etf_${tab}_${D.asof}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+function openD(r) {
+  const kv = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  const bar = (v, mx) => `<div class="track" style="min-width:90px"><div class="fill" style="width:${Math.max(0, Math.min(100, v / mx * 100)).toFixed(1)}%"></div></div>`;
+  let h = `<div class="dh"><div><h2 id="dname">${esc(r.t)}</h2><p>${esc(r.n)}</p></div><button class="x" id="dx" aria-label="닫기">×</button></div><div class="ds">`;
+  if (r.chk) h += '<div class="warnbox">수익률 값을 확인해야 하는 ETF입니다. 데이터 설명의 ‘값을 읽는 법’을 참고하세요.</div>';
+  h += `<h3>기본 정보</h3><dl class="kv">${kv('운용사', esc(r.fam || '—'))}${kv('자산군', esc(r.ac || '—'))}<div class="w"><dt>분류</dt><dd>${esc(r.cat || '—')}</dd></div>${kv('순자산', usd(r.aum))}${kv('보수', r.er == null ? '—' : r.er.toFixed(2) + '%')}${kv('분배율', p0(r.yld, 2))}${kv('주가', r.p == null ? '—' : '$' + r.p.toFixed(2))}${kv('상장일', r.inc || '—')}${kv('상장 연수', age(r) == null ? '—' : age(r).toFixed(1) + '년')}</dl>`;
+  h += `<h3>수익률 (분배금 재투자 기준)</h3><dl class="kv">${[['1개월', r.r1m], ['3개월', r.r3m], ['6개월', r.r6m], ['1년', r.r1y], ['3년', r.r3y], ['3년 연환산', r.r3a]].map(([k, v]) => kv(k, `<span class="${sg(v)}">${pc(v)}</span>`)).join('')}${kv('변동성(1년)', p0(r.vol))}${kv('시세 기준일', D.asof)}</dl>`;
+  h += `<h3>구성 종목 (상위 10개${r.top != null ? ', 합계 ' + r.top.toFixed(1) + '%' : ''})</h3>`;
+  if (r.h) { const mx = Math.max(...r.h.map((x) => x[2])); h += `<table class="mini"><thead><tr><th>#</th><th>티커</th><th>이름</th><th class="num">비중</th><th></th></tr></thead><tbody>${r.h.map((x, i) => `<tr><td>${i + 1}</td><td><b>${esc(x[0] || '—')}</b></td><td class="w" style="max-width:190px" title="${esc(x[1])}">${esc(x[1])}</td><td class="num">${x[2].toFixed(2)}%</td><td>${bar(x[2], mx)}</td></tr>`).join('')}</tbody></table>`; }
+  else h += `<p class="foot">${r.hx ? '출처의 비중 값이 100%를 넘어 싣지 않았습니다.' : '출처에 구성 종목이 없습니다(채권형·원자재형·옵션형에서 흔합니다).'}</p>`;
+  if (r.mix) h += `<h3>자산 구성</h3><dl class="kv">${D.mix.map((k, i) => r.mix[i] ? kv(k, r.mix[i].toFixed(1) + '%') : '').join('')}</dl>`;
+  if (r.sec) { const s = D.sec.map((k, i) => [k, r.sec[i] || 0]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]); h += `<h3>업종 비중 (주식 부분)</h3><table class="mini"><tbody>${s.map((x) => `<tr><td>${x[0]}</td><td class="num">${x[1].toFixed(1)}%</td><td>${bar(x[1], s[0][1])}</td></tr>`).join('')}</tbody></table>`; }
+  h += `<p class="foot" style="margin-top:18px">출처: ${esc(D.source)} · 수집 ${D.collected}</p></div>`;
+  $('drawer').innerHTML = h; $('drawer').hidden = $('scrim').hidden = false; $('dx').focus(); $('dx').onclick = closeD;
+}
+function closeD() { $('drawer').hidden = $('scrim').hidden = true; }
+const med = (a) => { a = a.filter((v) => v != null).sort((x, y) => x - y); return a.length ? (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : null; };
+const ICOLS = [['분류', 'k'], ['자산군', 'ac'], ['ETF 수', 'n'], ['순자산 합계', 'aum'], ['보수', 'er'], ['분배율', 'yld'], ['1년', 'r1y'], ['3년', 'r3y'], ['변동성(1년)', 'vol']];
+function catview() {
+  const m = new Map(); base().forEach((r) => { if (r.cat) (m.get(r.cat) || m.set(r.cat, []).get(r.cat)).push(r); });
+  const rows = [...m].map(([k, a]) => ({k, ac: a[0].ac, n: a.length, aum: a.reduce((s, r) => s + (r.aum || 0), 0), er: med(a.map((r) => r.er)), yld: med(a.map((r) => r.yld)), r1y: med(a.map((r) => r.r1y)), r3y: med(a.map((r) => r.r3y)), vol: med(a.map((r) => r.vol))}));
+  const [k, d] = catSort; rows.sort((a, b) => a[k] == null ? 1 : b[k] == null ? -1 : (typeof a[k] === 'string' ? a[k].localeCompare(b[k]) : a[k] - b[k]) * d);
+  $('ith').innerHTML = '<tr>' + ICOLS.map(([l, c], i) => `<th class="s${i > 1 ? ' num' : i ? '' : ' st'}" data-k="${c}" data-tip="${esc((DESC[l] || '') + (i > 3 ? ' 여기서는 분류 안 ETF의 중앙값(가운데 값)입니다.' : ''))}" aria-sort="${c === k ? (d > 0 ? 'ascending' : 'descending') : 'none'}">${l}<span class="ar"><i></i><i></i></span></th>`).join('') + '</tr>';
+  $('itb').innerHTML = rows.map((r) => `<tr data-k="${esc(r.k)}"><td class="st"><b>${esc(r.k)}</b></td><td>${esc(r.ac || '—')}</td><td class="num">${nf.format(r.n)}</td><td class="num mc">${usd(r.aum)}</td><td class="num">${r.er == null ? '—' : r.er.toFixed(2) + '%'}</td><td class="num">${p0(r.yld, 2)}</td><td class="num"><span class="${sg(r.r1y)}">${pc(r.r1y)}</span></td><td class="num"><span class="${sg(r.r3y)}">${pc(r.r3y)}</span></td><td class="num">${p0(r.vol)}</td></tr>`).join('');
+}
+function render() {
+  document.querySelectorAll('#nav [data-a]').forEach((b) => b.setAttribute('aria-selected', b.dataset.a === ac));
+  document.querySelectorAll('#nav [data-v]').forEach((b) => b.setAttribute('aria-selected', b.dataset.v === view));
+  ['data', 'cat', 'notes'].forEach((v) => { $(v).hidden = v !== view; });
+  if (view === 'data') { selects(); refresh(); } else if (view === 'cat') catview();
+  history.replaceState(null, '', '#' + view + (ac !== 'ALL' ? '/' + encodeURIComponent(ac) : ''));
+}
+function reset() { $('fq').value = $('fh').value = ''; ['fk', 'ff', 'fe'].forEach((i) => { $(i).value = 'ALL'; }); preset = null; conds = [{f: 0, o: '>=', v: ''}]; drawCF(); chips(); ac = 'ALL'; tab = 'ov'; sortI = DEF.ov; sortD = -1; page = 0; tabs(); render(); }
+function chips() { $('chips').innerHTML = PRESETS.map(([l, f], i) => `<button class="chip" data-p="${i}" aria-pressed="${preset === i}">${l} <span class="k">${nf.format(D.rows.filter(f).length)}</span></button>`).join(''); }
+function tabs() { document.querySelectorAll('#ttabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === tab)); }
+
+$('nav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a) { ac = b.dataset.a; page = 0; if (view === 'notes') view = 'data'; } else view = b.dataset.v; render(); });
+$('fa').addEventListener('change', () => { ac = $('fa').value; page = 0; render(); });
+['fk', 'ff', 'fe'].forEach((i) => $(i).addEventListener('change', () => { page = 0; refresh(); }));
+['fq', 'fh'].forEach((i) => $(i).addEventListener('input', () => { page = 0; if (view !== 'data') { view = 'data'; render(); } else refresh(); }));
+$('chips').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (!b) return; preset = preset === +b.dataset.p ? null : +b.dataset.p; page = 0; chips(); refresh(); });
+$('ttabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; sortI = DEF[tab]; sortD = -1; page = 0; tabs(); $('tw').scrollLeft = 0; refresh(); });
+$('th').addEventListener('click', (e) => { const t = e.target.closest('th.s'); if (!t) return; const i = +t.dataset.i; if (i === sortI) sortD = -sortD; else { sortI = i; sortD = COLS[tab][i].n ? -1 : 1; } page = 0; refresh(); });
+$('tb').addEventListener('click', (e) => { const t = e.target.closest('tr'); if (t) openD(D.rows.find((r) => r.t === t.dataset.t)); });
+$('ith').addEventListener('click', (e) => { const t = e.target.closest('th.s'); if (!t) return; catSort = t.dataset.k === catSort[0] ? [catSort[0], -catSort[1]] : [t.dataset.k, t.dataset.k === 'k' || t.dataset.k === 'ac' ? 1 : -1]; catview(); });
+$('itb').addEventListener('click', (e) => { const t = e.target.closest('tr'); if (!t) return; view = 'data'; render(); $('fk').value = t.dataset.k; page = 0; refresh(); scrollTo(0, 0); });
+$('pf').onclick = () => { page = 0; draw(); }; $('pp').onclick = () => { page--; draw(); }; $('pn').onclick = () => { page++; draw(); };
+$('csv').onclick = $('csv2').onclick = csv; $('rst').onclick = reset; $('scrim').onclick = closeD;
+$('cftog').onclick = () => { const o = $('cfbox').hidden; $('cfbox').hidden = !o; $('cftog').setAttribute('aria-expanded', o); $('cftog').textContent = o ? '조합 필터 접기 ▴' : `조합 필터 펼치기 ▾${activeC() ? ' (' + activeC() + '개 적용 중)' : ''}`; };
+$('cfadd').onclick = () => { conds.push({f: Math.min(conds.length, CF.length - 1), o: '>=', v: ''}); drawCF(); };
+$('cf').addEventListener('input', (e) => { const t = e.target; if (t.dataset.k !== 'v') return; conds[+t.dataset.i].v = t.value; page = 0; refresh(); });
+$('cf').addEventListener('change', (e) => { const t = e.target; if (!t.dataset.k || t.dataset.k === 'v') return; conds[+t.dataset.i][t.dataset.k] = t.dataset.k === 'f' ? +t.value : t.value; if (t.dataset.k === 'f') drawCF(); page = 0; refresh(); });
+$('cf').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; conds.splice(+b.dataset.rm, 1); if (!conds.length) conds = [{f: 0, o: '>=', v: ''}]; drawCF(); page = 0; refresh(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeD(); if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('fq').focus(); } });
+const tip = $('tip');
+document.addEventListener('mouseover', (e) => { const t = e.target.closest('th[data-tip]'); if (!t || !t.dataset.tip) { tip.hidden = true; return; } tip.textContent = t.dataset.tip; tip.hidden = false; const b = t.getBoundingClientRect(); tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, b.left)) + 'px'; tip.style.top = Math.min(innerHeight - tip.offsetHeight - 8, b.bottom - 18) + 'px'; });
+addEventListener('scroll', () => { tip.hidden = true; }, true);
+
+fetch('etf.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
+  D = d; $('loading').hidden = true;
+  $('snapd').textContent = d.asof; $('itot').textContent = nf.format(d.rows.length);
+  $('n1').textContent = nf.format(d.n_listed); $('n2').textContent = nf.format(d.rows.length); $('n3').textContent = nf.format(d.n_excluded_name); $('n4').textContent = nf.format(d.n_excluded_cat); $('n5').textContent = d.asof; $('n6').textContent = d.collected;
+  $('n7').textContent = nf.format(d.rows.filter((r) => r.chk && r.r1y == null).length);
+  const n = count(d.rows, (r) => r.ac), m = new Map(n);
+  $('acs').innerHTML = '<button data-a="ALL" aria-selected="true">전체</button>' + ACS.map((a) => `<button data-a="${a}" aria-selected="false">${a}</button>`).join('');
+  $('fa').innerHTML = `<option value="ALL">전체 (${nf.format(d.rows.length)})</option>` + ACS.map((a) => `<option value="${a}">${a} (${nf.format(m.get(a) || 0)})</option>`).join('');
+  const h = decodeURIComponent(location.hash.slice(1)).split('/'); if (['data', 'cat', 'notes'].includes(h[0])) view = h[0]; if (ACS.includes(h[1])) ac = h[1];
+  conds = [{f: 0, o: '>=', v: ''}]; drawCF(); chips(); render();
+}).catch((e) => { $('loading').textContent = 'ETF 데이터를 불러오지 못했습니다 (' + e.message + ').'; });
+}
+</script>
+</body>
+</html>
