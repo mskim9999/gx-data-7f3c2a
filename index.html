@@ -94,6 +94,9 @@ thead th.st{z-index:4}
 .wn{flex:none;padding:1px 6px;border:1px solid #e3a008;border-radius:3px;color:#92610a;background:#fff8e6;font-size:.68rem;font-weight:700}
 .warnbox{margin:14px 0 0;padding:10px 12px;border:1px solid #e3a008;border-radius:4px;background:#fff8e6;color:#6b4a08;font-size:.84rem}
 #ind tbody tr{cursor:pointer}
+.cftog{height:40px;margin-top:18px;padding:0 18px;border:0;border-radius:4px;background:#f07c00;color:#fff;font-size:.9rem;font-weight:750}
+.cftog:hover{background:#d96f00}
+table{min-width:max-content}
 .cf{display:flex;flex-direction:column;gap:8px}
 .cfr{display:grid;grid-template-columns:minmax(0,280px) 110px 140px 60px 36px;gap:8px;align-items:center}
 .cfr select,.cfr input{height:40px;padding:0 10px;border:1px solid var(--chip);border-radius:4px;background:#fff;font-size:15px}
@@ -133,7 +136,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
 .kv div:nth-child(odd){padding-right:14px}.kv div:nth-child(even){padding-left:14px;border-left:1px solid var(--line)}
 .kv dt{color:var(--sub)}.kv dd{margin:0;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
 .kv .w{grid-column:span 2;border-left:0!important;padding-left:2px!important}
-.mini{width:100%;font-size:.84rem}
+.mini{min-width:0;width:100%;font-size:.84rem}
 .mini th{position:static;height:36px;padding:4px 8px;font-size:.76rem;background:var(--soft);border-bottom:1px solid var(--line)}
 .mini td{height:36px;padding:4px 8px}.mini tbody tr{cursor:default}.mini tbody tr:hover td{background:#fff}
 [hidden]{display:none!important}
@@ -198,9 +201,12 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
         <option value="TTM">최근 12개월 있음</option><option value="NOTTM">최근 12개월 없음</option><option value="NOPX">시세·시총 없음</option></select></label>
     </div>
 
-    <div class="fh" style="margin-top:26px"><h2>조합 필터</h2><span class="foot" style="margin:0">항목을 여러 개 고르고 값을 넣으면 모든 조건을 만족하는 기업만 나옵니다. 값이 없는 기업은 빠집니다.</span></div>
-    <div id="cf" class="cf"></div>
-    <button class="btn" id="cfadd" style="height:36px;margin-top:10px">+ 조건 추가</button>
+    <button class="cftog" id="cftog" aria-expanded="false" aria-controls="cfbox">조합 필터 펼치기 ▾</button>
+    <div id="cfbox" hidden>
+      <p class="foot" style="margin:10px 0">항목을 여러 개 고르고 값을 넣으면 모든 조건을 만족하는 기업만 나옵니다. 값이 없는 기업은 빠집니다.</p>
+      <div id="cf" class="cf"></div>
+      <button class="btn" id="cfadd" style="height:36px;margin-top:10px">+ 조건 추가</button>
+    </div>
 
     <div class="tbar">
       <span class="cty" id="ctyl">전체</span>
@@ -342,7 +348,11 @@ const YN = (l, f) => ({l, v: (r) => f(r) ? '✓' : '✕', s: (r) => f(r) ? 1 : 0
 const COLS = {
   ov: [CO, {l: '국가', v: (r) => CN[r.c], s: (r) => ORD[r.c]}, {l: '시장', v: (r) => r.b, s: (r) => r.b}, IND,
     MC, {l: '주가', n: 1, v: price, s: (r) => r.p != null && r.mc != null && r.mcl ? r.p * r.mc / r.mcl : null, c: (r) => r.p == null ? 'dim' : ''}, FY, M('매출', (r) => L(r, 'a_revenue')), P('매출 증감', growth, 1),
-    X('PER', per, (r) => isLoss(r) ? '적자' : mult(per(r)))],
+    X('PER', per, (r) => isLoss(r) ? '적자' : mult(per(r))), X('PBR', pbr), X('PSR', psr), X('PCR', pcr), X('PEG', peg), P('ROE', roe),
+    M('영업이익', (r) => L(r, 'a_operating_income'), 1), P('영업이익률', opm), M('지배주주 순이익', (r) => L(r, 'a_net_income_parent'), 1), P('순이익률', npm), P('순이익 증감', nig, 1),
+    M('영업현금흐름', (r) => L(r, 'a_cfo'), 1), M('설비투자', (r) => L(r, 'a_capex')), M('잉여현금흐름', fcfv, 1), P('FCF 수익률', fcfy),
+    M('총자산', (r) => r.b_total_assets), M('자본', (r) => r.b_total_equity, 1), M('현금', (r) => r.b_cash), M('총차입금', (r) => r.b_total_debt),
+    {l: '부채비율', n: 1, v: (r) => der(r) == null ? '—' : nf.format(Math.round(der(r) * 100)) + '%', s: der, c: (r) => der(r) == null ? 'dim' : ''}],
   va: [CO, IND, MC, X('PER', per, (r) => isLoss(r) ? '적자' : mult(per(r))), X('PBR', pbr), X('PSR', psr), X('PCR', pcr), X('PEG', peg),
     P('ROE', roe), P('영업이익률', opm), P('순이익 증감', nig, 1), P('FCF 수익률', fcfy)],
   pl: [CO, FY, M('매출', (r) => L(r, 'a_revenue')), P('매출 증감', growth, 1), M('매출총이익', (r) => r.b_gross_profit), M('영업이익', (r) => L(r, 'a_operating_income'), 1),
@@ -457,7 +467,7 @@ function apply() {
   page = 0;
   $('cnt').textContent = nf.format(view.length);
   const n = [$('fb').value !== 'ALL', $('fi').value !== 'ALL', $('fp').value !== 'ALL', $('fm').value !== 'ALL', $('fg').value !== 'ALL', $('fs').value !== 'ALL', preset !== 'top', !!q].filter(Boolean).length + conds.filter((c) => c.v !== '' && !isNaN(+c.v)).length;
-  $('apn').textContent = n; $('ap').classList.toggle('on', n > 0);
+  $('apn').textContent = n; $('ap').classList.toggle('on', n > 0); cfLabel();
   draw();
 }
 function head() {
@@ -546,6 +556,9 @@ window.addEventListener('hashchange', () => { closeD(); fromHash(); render(); })
 $('strip').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $('fb').value = b.dataset.b; syncStrip(); inds(); apply(); cov(); indview(); if (vw === 'notes') { vw = 'data'; setHash(); render(); } });
 $('fb').addEventListener('change', () => { syncStrip(); inds(); apply(); cov(); indview(); });
 ['fm', 'fg', 'fs', 'fi', 'fp'].forEach((id) => $(id).addEventListener('change', apply));
+const cfLabel = () => { const open = !$('cfbox').hidden, n = conds.filter((c) => c.v !== '' && !isNaN(+c.v)).length;
+  $('cftog').textContent = (open ? '조합 필터 접기 ▴' : '조합 필터 펼치기 ▾') + (n ? ` · 적용 ${n}개` : ''); $('cftog').setAttribute('aria-expanded', String(open)); };
+$('cftog').addEventListener('click', () => { $('cfbox').hidden = !$('cfbox').hidden; cfLabel(); });
 $('cfadd').addEventListener('click', () => { const used = conds.map((c) => c.k); conds.push({k: (CF.find((x) => !used.includes(x[0])) || CF[0])[0], op: 'ge', v: ''}); drawCF(); });
 $('cf').addEventListener('click', (e) => { if (!e.target.closest('.rm')) return; conds.splice(+e.target.closest('.cfr').dataset.i, 1); drawCF(); apply(); });
 $('cf').addEventListener('change', (e) => { const row = e.target.closest('.cfr'); if (!row) return; const c = conds[+row.dataset.i];
