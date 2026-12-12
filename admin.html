@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>관리자</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1b2430;--sub:#5d6b7c;--line:#dfe4ea;--acc:#1f4e8c;--acc2:#e8f0fb;--ok:#0f7a4a;--okbg:#e3f5ec;--warn:#a15c00;--warnbg:#fdf1dc;--bad:#b3261e;--badbg:#fbe6e4;--head:#eef1f5}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1a2029;--ink:#e6ebf2;--sub:#9aa7b7;--line:#2c3542;--acc:#7fb0f0;--acc2:#1f2c3f;--ok:#5fd29a;--okbg:#153426;--warn:#f0b860;--warnbg:#3a2c12;--bad:#ff8a80;--badbg:#3d1c1a;--head:#212936}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+header{padding:18px 24px 0;max-width:1500px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:var(--sub);font-size:12.5px}
+nav{display:flex;gap:4px;margin-top:14px;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;color:var(--sub);font:inherit;font-weight:600;padding:9px 16px;cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{color:var(--acc);border-bottom-color:var(--acc)}
+main{max-width:1500px;margin:0 auto;padding:18px 24px 60px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px}
+.lead{font-size:16px;font-weight:600;line-height:1.6}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--sub);font-size:12.5px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:var(--head);font-weight:600;font-size:12.5px;position:sticky;top:0;cursor:pointer;user-select:none}
+td.l,th.l{text-align:left}
+td.nm{max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.wrap{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+tr.row:hover{background:var(--acc2);cursor:pointer}
+.y{color:var(--ok);font-weight:700}.x{color:var(--line)}
+.neg{color:var(--bad)}.pos{color:var(--ok)}
+.tag{display:inline-block;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600;margin-right:4px}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.warn{background:var(--warnbg);color:var(--warn)}.tag.bad{background:var(--badbg);color:var(--bad)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.bar label{display:flex;gap:5px;align-items:center;color:var(--sub);font-size:13px}
+select,input[type=search]{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+input[type=search]{width:200px}
+.chk{border:1px solid var(--line);border-radius:6px;padding:4px 9px;background:var(--card)}
+tr.det td{background:var(--bg);white-space:normal;text-align:left;padding:12px 16px}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.dg h4{margin:0 0 5px;font-size:13px}
+.dg ul{margin:0;padding:0;list-style:none;font-size:13px}
+.dg li::before{content:"·";display:inline-block;width:16px;color:var(--line);font-weight:700}
+.dg li.p::before{content:"○";color:var(--ok)}
+.docs{display:grid;grid-template-columns:230px 1fr;gap:14px}
+.docs ul{list-style:none;margin:0;padding:0}
+.docs li button{width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:7px 10px;border-radius:6px;cursor:pointer}
+.docs li button.on{background:var(--acc2);color:var(--acc);font-weight:600}
+.md{overflow:auto}.md h1{font-size:19px}.md h2{font-size:16px;margin-top:22px;border-bottom:1px solid var(--line);padding-bottom:4px}.md h3{font-size:14.5px}
+.md table{width:auto;margin:8px 0}.md th{position:static;cursor:default}.md td,.md th{white-space:normal;text-align:left;vertical-align:top}
+.md code{background:var(--head);padding:1px 4px;border-radius:3px;font-size:12.5px}
+.md a{color:var(--acc);word-break:break-all}
+@media(max-width:800px){.docs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="lock" style="max-width:420px;margin:12vh auto;padding:0 20px">
+  <div class="card">
+    <h2 style="font-size:17px">관리자</h2>
+    <p class="note" id="lmsg">비밀번호를 넣으면 베타 기능과 분석 내용이 열립니다.</p>
+    <form id="lf" style="display:flex;gap:8px;margin-top:12px">
+      <input type="password" id="lpw" autocomplete="current-password" aria-label="비밀번호" style="flex:1;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px">
+      <button id="lbtn" style="font:inherit;font-weight:600;border:0;border-radius:6px;padding:8px 16px;background:var(--acc);color:var(--card);cursor:pointer">열기</button>
+    </form>
+    <p class="note" style="margin-top:14px"><a href="./" style="color:var(--acc)">← 스크리너로 돌아가기</a> · <a href="#" id="lout" style="color:var(--acc)">이 브라우저의 베타 기능 끄기</a></p>
+  </div>
+</div>
+
+<header hidden id="hd">
+  <h1>네 투자자 선별 결과</h1>
+  <div class="note">버핏·오닐·린치·파브라이의 책 기준을 데이터에 적용한 분석입니다. 투자 권유가 아닙니다. 관리자 전용 화면입니다. 내용을 외부에 옮기지 않습니다. <span id="built"></span></div>
+  <nav>
+    <button data-t="s1" class="on">요약</button>
+    <button data-t="s2">종목 표</button>
+    <button data-t="s3">문서</button>
+  </nav>
+</header>
+<main hidden id="mn">
+<section id="s1" class="on">
+  <div class="card"><div class="lead" id="lead"></div></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card" style="margin-top:14px"><h2>두 기준 이상 통과 종목</h2><div id="top"></div></div>
+  <div class="card"><h2>시장 지수 상태 (오닐의 시장 조건)</h2><div id="mkt"></div></div>
+</section>
+<section id="s2">
+  <div class="bar">
+    <label>나라 <select id="fc"><option value="">전체</option><option value="US">미국</option><option value="JP">일본</option><option value="KR">한국</option><option value="CN">중국</option></select></label>
+    <label>업종 <select id="fs"><option value="">전체</option></select></label>
+    <label>통과 기준 수 <select id="fn"><option value="0">전체</option><option value="1">1개 이상</option><option value="2">2개 이상</option><option value="3">3개 이상</option></select></label>
+    <label class="chk"><input type="checkbox" id="cB">버핏</label>
+    <label class="chk"><input type="checkbox" id="cL">린치</label>
+    <label class="chk"><input type="checkbox" id="cP">파브라이</label>
+    <label class="chk"><input type="checkbox" id="cO">오닐</label>
+    <label class="chk"><input type="checkbox" id="cM" checked>시총 1,000억 원 이상·예상 이익 있음</label>
+    <input type="search" id="q" placeholder="회사명·티커 검색">
+    <span class="note" id="cnt"></span>
+  </div>
+  <div class="wrap"><table id="tb"><thead></thead><tbody></tbody></table></div>
+  <p class="note">행을 누르면 기준별 세부 판정이 펼쳐집니다. 머리글을 누르면 정렬됩니다. 예상 EPS 증가율·추정 인원은 Yahoo 집계 추정값, 할인율·상대강도는 계산값입니다.</p>
+</section>
+<section id="s3">
+  <div class="docs"><div class="card"><ul id="dl"></ul></div><div class="card md" id="dv"></div></div>
+</section>
+</main>
+<script>
+function boot(D){
+const C={};D.cols.forEach((c,i)=>C[c]=i);
+const R=D.rows.map(a=>{const o={};D.cols.forEach((c,i)=>o[c]=a[i]);o.n3=o.B+o.L+o.P+o.O;return o});
+const CN={US:'미국',JP:'일본',KR:'한국',CN:'중국'};
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const pct=(v,d=0)=>v==null?'—':(v>0?'+':'')+(v*100).toFixed(d)+'%';
+const num=(v,d=1)=>v==null?'—':v.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=v=>v==null?'':v<0?'neg':v>0?'pos':'';
+const yn=v=>v?'<span class="y">○</span>':'<span class="x">·</span>';
+document.getElementById('built').textContent='만든 때 '+D.summ.built+'.';
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t))});
+
+// 요약
+const S=D.summ, base=R.filter(r=>r.mcok&&r.est);
+const who=r=>[r.B&&'버핏',r.L&&'린치',r.P&&'파브라이',r.O&&'오닐'].filter(Boolean).join('·');
+const n4=base.filter(r=>r.n3===4), n3=base.filter(r=>r.n3===3), n2=base.filter(r=>r.n3===2);
+document.getElementById('lead').innerHTML=(n4.length?`네 기준을 모두 통과한 종목은 ${n4.length}개입니다.`:'네 기준을 모두 통과한 종목은 없습니다.')+' '+(n3.length?`세 기준 통과는 ${n3.map(r=>esc(r.n)).join(', ')}입니다.`:'세 기준 통과도 없습니다.')+` 두 기준 통과는 ${n2.length}개입니다.`+'<div class="note" style="font-weight:400;margin-top:6px">대상은 1차 통과 '+S.total.toLocaleString()+'개 가운데 시가총액 1,000억 원 이상이고 예상 이익이 있는 '+S.base.toLocaleString()+'개입니다. 지수 7개가 모두 50일선·200일선 아래라 오닐의 시장 조건은 충족되지 않습니다.</div>';
+document.getElementById('kpis').innerHTML=[['버핏 통과',S.counts.B2],['린치 통과',S.counts.L2],['파브라이 통과',S.counts.P3],['오닐 통과',S.counts.O2],['세 기준 통과',S.n['3']],['두 기준 통과',S.n['2']]].map(k=>`<div class="kpi"><b>${k[1]}</b><span>${k[0]}</span></div>`).join('');
+const vt=r=>r.v?`<span class="tag ${r.v==='탈락'?'bad':r.v==='주의'?'warn':'ok'}">${esc(r.v)}</span>${esc(r.vr)}`:'<span class="note">조사 판정 없음(앞선 조사는 문서 참조)</span>';
+document.getElementById('top').innerHTML='<div class="wrap" style="max-height:none"><table><thead><tr><th class="l">나라</th><th class="l">종목</th><th class="l">통과 기준</th><th>시총(조 원)</th><th>올해 예상 EPS</th><th>내년 예상 EPS</th><th>내년 예상 PER</th><th>보수 할인율</th><th>추정 인원</th><th class="l">추가 조사 판정</th></tr></thead><tbody>'+
+ [...n4,...n3,...n2].sort((a,b)=>b.n3-a.n3||b.mc-a.mc).map(r=>`<tr><td class="l">${CN[r.c]}</td><td class="l">${esc(r.n)} <span class="note">${esc(r.t)}</span></td><td class="l">${who(r)}</td><td>${num(r.mc,2)}</td><td class="${sg(r.g0)}">${pct(r.g0)}</td><td class="${sg(r.g1)}">${pct(r.g1)}</td><td>${num(r.fper)}</td><td>${pct(r.mos)}</td><td>${num(r.na,0)}</td><td class="l" style="white-space:normal">${vt(r)}</td></tr>`).join('')+'</tbody></table></div>';
+document.getElementById('mkt').innerHTML='<div class="wrap" style="max-height:none"><table><thead><tr><th class="l">지수</th><th>52주 고가 대비</th><th>3개월 수익률</th><th>50일선 위</th><th>200일선 위</th><th>최근 25일 분산일</th></tr></thead><tbody>'+D.market.map(m=>`<tr><td class="l">${m.name}</td><td class="neg">${pct(m.from_hi52,1)}</td><td class="${sg(m.r3m)}">${pct(m.r3m,1)}</td><td>${m.above_ma50?'예':'아니오'}</td><td>${m.above_ma200?'예':'아니오'}</td><td>${m.dist_days_25??'—'}</td></tr>`).join('')+'</tbody></table></div>';
+
+// 종목 표
+const H=[['c','나라','l'],['t','티커','l'],['n','회사','l'],['sec','업종','l'],['mc','시총(조 원)'],['B','버핏'],['L','린치'],['P','파브라이'],['O','오닐'],['per','PER'],['fper','내년 예상 PER'],['g0','올해 예상 EPS'],['g1','내년 예상 EPS'],['q','최근 분기 순이익'],['na','추정 인원'],['mos','보수 할인율'],['nc','순현금÷시총'],['roe','ROE 5년 평균'],['rs','상대강도'],['hi','고가 대비']];
+let sk='n3',sd=-1,open=null;
+document.querySelector('#tb thead').innerHTML='<tr>'+H.map(h=>`<th data-k="${h[0]}" class="${h[2]||''}">${h[1]}</th>`).join('')+'</tr>';
+const secs=[...new Set(R.map(r=>r.sec).filter(Boolean))].sort();document.getElementById('fs').innerHTML+=secs.map(s=>`<option>${esc(s)}</option>`).join('');
+const cell=(r,k)=>{const v=r[k];switch(k){case'c':return CN[v];case't':case'sec':return esc(v);case'n':return esc(v)+(r.v?` <span class="tag ${r.v==='탈락'?'bad':r.v==='주의'?'warn':'ok'}">${esc(r.v)}</span>`:'')+(r.pin?' <span class="tag bad">주가 묶임</span>':'');case'mc':return num(v,2);case'B':case'L':case'P':case'O':return yn(v);case'per':case'fper':return num(v);case'na':case'rs':return num(v,0);default:return pct(v)}};
+function detail(r){
+  const grp=(k,t,pass)=>`<div><h4>${t} ${pass?'<span class="tag ok">통과</span>':'<span class="tag bad">탈락</span>'}</h4><ul>${D.flags[k].map((l,i)=>`<li class="${r['f'+k][i]==='1'?'p':''}">${l}</li>`).join('')}</ul></div>`;
+  const notes=[];
+  if(r.v)notes.push(`조사 판정: ${esc(r.v)} — ${esc(r.vr)}`);
+  if(r.pin)notes.push('최근 30거래일 주가가 3% 폭 안에 묶여 있어 공개매수·상장폐지 진행 의심으로 제외했습니다(실제 여부 미확인).');
+  if(r.thin)notes.push('추정 애널리스트가 2명 미만입니다. 린치 판정은 실적 기반 1차 판정도 함께 통과해야 합니다.');
+  if(r.qbad)notes.push('최근 분기 순이익이 전년 동기보다 30% 넘게 줄어 린치 판정을 보류했습니다.');
+  if(r.td)notes.push('예상 이익이나 최근 분기 이익이 꺾이는 추세입니다.');
+  if(r.roex)notes.push('ROE가 유난히 높은 해를 빼면 평균 15%에 못 미칩니다.');
+  if(r.fs!=null&&r.fs<1)notes.push(`내재가치 계산에서 현금흐름을 순이익 수준으로 낮췄습니다(원래의 ${(r.fs*100).toFixed(0)}%).`);
+  if(r.pr!=null&&r.pr<0.95)notes.push(`모회사 귀속 비율 ${(r.pr*100).toFixed(0)}%를 순현금에 적용했습니다.`);
+  if(r.cyc)notes.push('경기순환 업종으로 분류했습니다.');
+  return `<div class="dg">${grp('B','버핏',r.B)}${grp('L','린치',r.L)}${grp('P','파브라이',r.P)}${grp('O','오닐',r.O)}</div><p class="note" style="margin:10px 0 0">세부 항목은 1차 판정 기준입니다. 통과 여부는 예상 이익·최근 분기·보정 규칙을 반영한 최종 판정입니다. 업종(세): ${esc(r.ind)||'—'} · PBR ${num(r.pbr,2)} · 예상 PER÷예상 성장률 ${num(r.peg,2)}</p>${notes.length?'<ul style="margin:8px 0 0;padding-left:18px">'+notes.map(n=>`<li>${n}</li>`).join('')+'</ul>':''}`;
+}
+function draw(){
+  const g=id=>document.getElementById(id),q=g('q').value.trim().toLowerCase(),c=g('fc').value,s=g('fs').value,n=+g('fn').value;
+  let a=R.filter(r=>(!c||r.c===c)&&(!s||r.sec===s)&&r.n3>=n&&(!g('cB').checked||r.B)&&(!g('cL').checked||r.L)&&(!g('cP').checked||r.P)&&(!g('cO').checked||r.O)&&(!g('cM').checked||(r.mcok&&r.est))&&(!q||r.n.toLowerCase().includes(q)||r.t.toLowerCase().includes(q)));
+  a.sort((x,y)=>{const u=x[sk],v=y[sk];if(u==null&&v==null)return y.mc-x.mc;if(u==null)return 1;if(v==null)return -1;return (typeof u==='string'?u.localeCompare(v):u-v)*sd||y.mc-x.mc});
+  g('cnt').textContent=a.length.toLocaleString()+'개';
+  document.querySelector('#tb tbody').innerHTML=a.slice(0,1000).map(r=>`<tr class="row" data-id="${r.c}|${esc(r.t)}">`+H.map(h=>`<td class="${h[2]||''} ${h[0]==='n'?'nm':''} ${['g0','g1','q','hi'].includes(h[0])?sg(r[h[0]]):''}">${cell(r,h[0])}</td>`).join('')+'</tr>'+(open===r.c+'|'+r.t?`<tr class="det"><td colspan="${H.length}">${detail(r)}</td></tr>`:'')).join('');
+}
+document.querySelector('#tb thead').onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(sk===k)sd=-sd;else{sk=k;sd=['c','t','n','sec'].includes(k)?1:-1}draw()};
+document.querySelector('#tb tbody').onclick=e=>{const tr=e.target.closest('tr.row');if(!tr)return;open=open===tr.dataset.id?null:tr.dataset.id;draw()};
+['fc','fs','fn','cB','cL','cP','cO','cM'].forEach(i=>document.getElementById(i).onchange=draw);document.getElementById('q').oninput=draw;draw();
+
+// 문서(간단한 마크다운 표시)
+function inl(s){return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>').replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')}
+function md(t){const L=t.replace(/\r/g,'').split('\n');let h='',i=0;
+  while(i<L.length){let l=L[i];
+    if(/^\s*\|/.test(l)&&i+1<L.length&&/^\s*\|[\s:|-]+\|\s*$/.test(L[i+1])){const row=x=>x.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());h+='<table><thead><tr>'+row(l).map(c=>`<th>${inl(c)}</th>`).join('')+'</tr></thead><tbody>';i+=2;while(i<L.length&&/^\s*\|/.test(L[i])){h+='<tr>'+row(L[i]).map(c=>`<td>${inl(c)}</td>`).join('')+'</tr>';i++}h+='</tbody></table>';continue}
+    let m;if(m=l.match(/^(#{1,4})\s+(.*)/)){h+=`<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`;i++;continue}
+    if(/^\s*([-*]|\d+\.)\s+/.test(l)){h+='<ul>';while(i<L.length&&/^\s*([-*]|\d+\.)\s+/.test(L[i])){h+='<li>'+inl(L[i].replace(/^\s*([-*]|\d+\.)\s+/,''))+'</li>';i++}h+='</ul>';continue}
+    if(l.trim()==='---'){h+='<hr>';i++;continue}
+    if(/^>\s?/.test(l)){h+='<p style="border-left:3px solid var(--acc);padding-left:10px">'+inl(l.replace(/^>\s?/,''))+'</p>';i++;continue}
+    if(l.trim()){h+='<p>'+inl(l)+'</p>'}i++}
+  return h}
+const dl=document.getElementById('dl');dl.innerHTML=D.docs.map((d,i)=>`<li><button data-i="${i}">${esc(d.title)}</button></li>`).join('');
+function show(i){dl.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));const v=document.getElementById('dv');v.innerHTML=md(D.docs[i].text);v.scrollTop=0}
+dl.onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)};if(D.docs.length)show(1<D.docs.length?1:0);
+}
+
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unlock(pw){
+  const r=await fetch('admin.enc.json',{cache:'no-store'});
+  if(!r.ok)throw new Error('nofile');
+  const e=await r.json();
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.salt),iterations:e.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},key,b64(e.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+document.getElementById('lf').addEventListener('submit',async ev=>{
+  ev.preventDefault();const m=document.getElementById('lmsg'),btn=document.getElementById('lbtn');
+  btn.disabled=true;m.textContent='확인하는 중입니다…';
+  try{
+    const D=await unlock(document.getElementById('lpw').value);
+    document.getElementById('lpw').value='';
+    try{localStorage.setItem('gxAdmin','1')}catch(_){}
+    document.getElementById('lock').remove();document.getElementById('hd').hidden=false;document.getElementById('mn').hidden=false;
+    boot(D);
+  }catch(err){
+    m.textContent=err.message==='nofile'?'암호화된 자료 파일이 아직 올라와 있지 않습니다.':'비밀번호가 맞지 않습니다.';btn.disabled=false;
+  }
+});
+document.getElementById('lout').addEventListener('click',ev=>{ev.preventDefault();try{localStorage.removeItem('gxAdmin')}catch(_){}document.getElementById('lmsg').textContent='이 브라우저에서 베타 기능을 껐습니다.'});
+</script>
+</body>
+</html>

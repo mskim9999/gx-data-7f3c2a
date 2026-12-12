@@ -174,7 +174,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
   <div class="in">
     <div class="r1">
       <a class="brand" href="https://mskim9999.github.io/gx-data-7f3c2a/" title="처음 화면으로 이동" style="color:#fff;text-decoration:none">한글 북모임 <small>상장사 수집 데이터</small></a>
-      <nav class="seg" aria-label="주식·ETF 전환"><a href="./" aria-current="page">주식</a><a href="etf.html">ETF</a><a href="study.html">산업 분석</a></nav>
+      <nav class="seg" aria-label="주식·ETF 전환"><a href="./" aria-current="page">주식</a><a href="etf.html">ETF</a><a href="study.html">산업 분석</a><a href="admin.html" rel="nofollow">관리자</a></nav>
       <label class="hs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="fq" type="search" placeholder="기업명, 티커 검색…" aria-label="기업명·티커 검색"><kbd>/</kbd></label>
       <div class="snap">시세 기준일 <b id="snapd">—</b></div>
@@ -226,6 +226,10 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
       <p class="foot" style="margin:10px 0">조건마다 앞에서 AND·OR를 고릅니다. AND로 이어진 조건은 한 묶음이고, OR를 고르면 새 묶음이 시작됩니다. 묶음 가운데 하나라도 모두 만족하는 기업이 나옵니다. 값이 없는 기업은 그 조건을 만족하지 못한 것으로 봅니다.</p>
       <div id="cf" class="cf"></div>
       <button class="btn" id="cfadd" style="height:36px;margin-top:10px">+ 조건 추가</button>
+      <div id="beta" hidden style="margin-top:14px;padding-top:12px;border-top:1px dashed #c9d3e0">
+        <p class="foot" style="margin:0 0 8px"><b>베타 · 투자자 유형별 조건</b> — 누르면 위 조건이 그 유형의 값으로 바뀝니다. 책의 기준을 이 화면의 지표로 옮긴 근사 조건이라 후보를 추리는 용도입니다. 예상 이익, 여러 해 평균, 주가 흐름은 이 화면에 없어 반영되지 않습니다.</p>
+        <div id="betab" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      </div>
     </div>
 
     <div class="tbar">
@@ -671,6 +675,19 @@ $('fc').addEventListener('change', () => { country = $('fc').value; $('fb').valu
 const cfLabel = () => { const open = !$('cfbox').hidden, n = conds.filter(active).length;
   $('cftog').textContent = (open ? '조합 필터 접기 ▴' : '조합 필터 펼치기 ▾') + (n ? ` · 적용 ${n}개` + (CG.length > 1 ? ` (묶음 ${CG.length}개 중 하나)` : '') : ''); $('cftog').setAttribute('aria-expanded', String(open)); };
 $('cftog').addEventListener('click', () => { $('cfbox').hidden = !$('cfbox').hidden; cfLabel(); });
+// 베타: 관리자 화면을 연 브라우저에서만 보이는 유형별 조건 묶음(공개 지표로만 계산)
+const BETA = [
+  ['버핏형', [['mc','ge',0.1],['roe','ge',15],['der','le',100],['opm','ge',10],['fcfy','ge',5],['cfyr','ge',3],['per','le',25]]],
+  ['린치형', [['mc','ge',0.1],['peg','le',1],['per','le',40],['nig','ge',10],['der','le',100],['cfyr','ge',3]]],
+  ['파브라이형', [['mc','ge',0.1],['per','le',12],['fcfy','ge',9.5],['der','le',100],['roe','ge',11],['pbr','le',4.5],['cfyr','ge',3]]],
+  ['오닐형', [['mc','ge',0.1],['g','ge',10],['nig','ge',9],['roe','ge',20]]],
+];
+let isAdmin = false; try { isAdmin = localStorage.getItem('gxAdmin') === '1'; } catch (_) {}
+if (isAdmin) { $('beta').hidden = false;
+  $('betab').innerHTML = BETA.map(([l], i) => `<button class="btn" data-b="${i}" style="height:36px">${l}</button>`).join('') + '<button class="btn" data-b="x" style="height:36px;border-color:#9aa7b7;color:#5d6b7c">조건 비우기</button>';
+  $('betab').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
+    conds = b.dataset.b === 'x' ? defConds() : BETA[+b.dataset.b][1].map(([k, op, v]) => ({k, op, v: String(v), j: 'and'}));
+    drawCF(); apply(); cfLabel(); }); }
 $('cfadd').addEventListener('click', () => { const used = conds.map((c) => c.k); conds.push({k: (CF.find((x) => !used.includes(x[0])) || CF[0])[0], op: 'ge', v: '', j: 'and'}); drawCF(); });
 $('cf').addEventListener('click', (e) => { if (!e.target.closest('.rm')) return; conds.splice(+e.target.closest('.cfr').dataset.i, 1); drawCF(); apply(); });
 $('cf').addEventListener('change', (e) => { const row = e.target.closest('.cfr'); if (!row) return; const c = conds[+row.dataset.i];
