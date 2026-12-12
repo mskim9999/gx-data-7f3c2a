@@ -223,7 +223,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
 
     <button class="cftog" id="cftog" aria-expanded="false" aria-controls="cfbox">조합 필터 펼치기 ▾</button>
     <div id="cfbox" hidden>
-      <p class="foot" style="margin:10px 0">조건마다 앞에서 '그리고'·'또는'을 고릅니다. '그리고'로 이어진 조건은 한 묶음이고, '또는'을 고르면 새 묶음이 시작됩니다. 묶음 가운데 하나라도 모두 만족하는 기업이 나옵니다. 값이 없는 기업은 그 조건을 만족하지 못한 것으로 봅니다.</p>
+      <p class="foot" style="margin:10px 0">조건마다 앞에서 AND·OR를 고릅니다. AND로 이어진 조건은 한 묶음이고, OR를 고르면 새 묶음이 시작됩니다. 묶음 가운데 하나라도 모두 만족하는 기업이 나옵니다. 값이 없는 기업은 그 조건을 만족하지 못한 것으로 봅니다.</p>
       <div id="cf" class="cf"></div>
       <button class="btn" id="cfadd" style="height:36px;margin-top:10px">+ 조건 추가</button>
     </div>
@@ -292,7 +292,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
       <li><b>ROE</b> = 최근 결산 순이익 ÷ 기말 자본. <b>FCF 수익률</b> = 잉여현금흐름 ÷ 시가총액(원천 값이 없으면 영업현금흐름 − 설비투자).</li>
       <li>배당수익률과 EV/EBITDA는 배당·감가상각 자료를 아직 수집하지 않아 넣지 못했습니다.</li>
       <li>업종(세)는 각 나라 공식 분류 그대로입니다(미국 SIC, 일본 33업종, 한국 거래소 업종, 중국 증감회 대분류). 업종(대)는 이를 공통 대분류 11개로 다시 묶은 계산값입니다. GICS 섹터 구성을 참고해 업종 코드에 규칙을 적용한 자체 대응이라 공식 GICS 배정과 다를 수 있습니다. 중국 제조업은 세부 분류가 없어 '제조업(중국·세부 분류 없음)'으로 따로 두었고, 업종 코드가 없는 미국 종목은 비워 두었습니다.</li>
-      <li>조합 필터에서 '그리고'로 이어진 조건은 한 묶음이고 '또는'을 고르면 새 묶음이 시작됩니다. 묶음 가운데 하나라도 모두 만족하면 나옵니다.</li>
+      <li>조합 필터에서 AND로 이어진 조건은 한 묶음이고 OR를 고르면 새 묶음이 시작됩니다. 묶음 가운데 하나라도 모두 만족하면 나옵니다.</li>
       <li>은행·보험 등 금융업은 영업이익률·PSR·부채비율의 뜻이 일반 기업과 다릅니다.</li>
     </ul>
     <h2>알려진 한계</h2>
@@ -460,13 +460,13 @@ const active = (c) => c.v !== '' && (cfOf(c.k)[4] ? true : !isNaN(+c.v));
 const defConds = () => [{k: 'per', op: 'le', v: '', j: 'and'}, {k: 'roe', op: 'ge', v: '', j: 'and'}, {k: 'cfo', op: 'ge', v: '', j: 'and'}];
 let conds = defConds();
 function drawCF() {
-  $('cf').innerHTML = conds.map((c, i) => `<div class="cfr${i && c.j === 'or' ? ' or' : ''}" data-i="${i}">${i ? `<select class="cj" aria-label="앞 조건과 연결"><option value="and"${c.j !== 'or' ? ' selected' : ''}>그리고</option><option value="or"${c.j === 'or' ? ' selected' : ''}>또는</option></select>` : '<span class="j0">조건</span>'}<select class="ck" aria-label="항목">${CF.map(([k, l]) => `<option value="${k}"${k === c.k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+  $('cf').innerHTML = conds.map((c, i) => `<div class="cfr${i && c.j === 'or' ? ' or' : ''}" data-i="${i}">${i ? `<select class="cj" aria-label="앞 조건과 연결"><option value="and"${c.j !== 'or' ? ' selected' : ''}>AND</option><option value="or"${c.j === 'or' ? ' selected' : ''}>OR</option></select>` : '<span class="j0">조건</span>'}<select class="ck" aria-label="항목">${CF.map(([k, l]) => `<option value="${k}"${k === c.k ? ' selected' : ''}>${l}</option>`).join('')}</select>
     ${cfOf(c.k)[4] ? `<select class="co2" aria-label="조건" disabled><option value="ge">＝</option></select><select class="cv" aria-label="값" style="grid-column:span 2"><option value="">선택</option>${cfOf(c.k)[4].map(([v, l]) => `<option value="${v}"${v === c.v ? ' selected' : ''}>${l}</option>`).join('')}</select>`
       : `<select class="co2" aria-label="조건"><option value="ge"${c.op === 'ge' ? ' selected' : ''}>이상</option><option value="le"${c.op === 'le' ? ' selected' : ''}>이하</option></select>
     <input class="cv" type="number" step="any" inputmode="decimal" placeholder="값" value="${esc(c.v)}" aria-label="값"><span class="u">${cfOf(c.k)[2]}</span>`}<button class="rm" aria-label="조건 삭제">✕</button></div>`).join('');
 }
 const cond1 = (r, c) => { const f = cfOf(c.k); if (f[4]) return !!f[3](r, c.v); const v = f[3](r); return v != null && isFinite(v) && (c.op === 'ge' ? v >= +c.v : v <= +c.v); };
-// '또는'에서 묶음을 나눈다. 묶음 안은 모두 만족(그리고), 묶음끼리는 하나라도 만족(또는). 값을 넣지 않은 조건은 건너뛴다.
+// OR에서 묶음을 나눈다. 묶음 안은 모두 만족(AND), 묶음끼리는 하나라도 만족(OR). 값을 넣지 않은 조건은 건너뛴다.
 const condGroups = () => { const g = [[]]; conds.forEach((c, i) => { if (i && c.j === 'or') g.push([]); if (active(c)) g[g.length - 1].push(c); }); return g.filter((x) => x.length); };
 let CG = [];
 const condOK = (r) => !CG.length || CG.some((g) => g.every((c) => cond1(r, c)));
