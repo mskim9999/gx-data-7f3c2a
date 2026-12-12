@@ -363,7 +363,7 @@ const peg = (r) => { const p = per(r), g = nig(r); return p != null && g > 0 ? p
 const roe = (r) => r.q ? null : (r.b_total_equity > 0 && L(r, 'a_net_income_parent') != null ? L(r, 'a_net_income_parent') / r.b_total_equity : null);
 const fcfv = (r) => T(r, 'fcf') ?? L(r, 'a_fcf') ?? (L(r, 'a_cfo') != null && L(r, 'a_capex') != null ? L(r, 'a_cfo') - L(r, 'a_capex') : null);
 const fcfy = (r) => ok(r) && r.mcl > 0 && fcfv(r) != null ? fcfv(r) / r.mcl : null;
-const mult = (x) => x == null ? '—' : (x >= 100 ? nf.format(Math.round(x)) : x.toFixed(x < 10 ? 2 : 1)) + '배';
+const mult = (x) => x == null ? '—' : (x >= 100 ? nf.format(Math.round(x)) : x.toFixed(x < 10 ? 2 : 1)); // 배수 값: '배'는 붙이지 않는다
 const X = (l, f, extra) => ({l, n: 1, v: extra || ((r) => mult(f(r))), s: f, c: (r) => f(r) == null ? 'dim' : ''});
 
 // 열 정의: l 머리글, n 숫자 정렬, v(r) 표시 문자열, s(r) 정렬값, c(r) 추가 클래스
