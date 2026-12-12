@@ -122,7 +122,6 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
 #tw .rk{position:sticky;left:0;z-index:1;width:52px;min-width:52px;max-width:52px;box-sizing:border-box;padding-left:6px}
 #tw thead th.rk{z-index:4}
 #tw .st{left:52px}
-.usd{margin-left:8px;color:#6b7480;font-weight:500;font-size:.92em}
 #tw tr>:last-child{padding-right:30px}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;color:var(--sub);font-size:.86rem}
 .pager div{display:flex;gap:6px}
@@ -376,22 +375,23 @@ const CO = {l: '기업', st: 1, v: (r) => r.n, s: (r) => r.n, html: (r) => `<div
 const IND = {l: '업종(세)', v: (r) => r.ind || '—', s: (r) => r.ind, c: (r) => r.ind ? '' : 'dim', w: 1};
 const FY = {l: '최근 결산', v: (r) => last(r.fy) || '—', s: (r) => last(r.fy), c: (r) => r.fy ? '' : 'dim'};
 const usd = (m) => m == null || !D || !D.usdkrw ? null : money(m / D.usdkrw, 'USD'); // m: 백만 원 → 달러
-const MC = {l: '시가총액', n: 1, v: (r) => won(r.mc) + (usd(r.mc) ? ' (' + usd(r.mc) + ')' : ''), html: (r) => esc(won(r.mc)) + (usd(r.mc) ? `<span class="usd">${esc(usd(r.mc))}</span>` : ''), s: (r) => r.mc, c: (r) => r.mc == null ? 'dim' : 'mc'};
+const MC = {l: '시가총액(원)', n: 1, v: (r) => won(r.mc), s: (r) => r.mc, c: (r) => r.mc == null ? 'dim' : 'mc'};
+const MCU = {l: '시가총액(달러)', n: 1, v: (r) => usd(r.mc) || '—', s: (r) => r.mc, c: (r) => r.mc == null ? 'dim' : ''};
 const SEC = {l: '업종(대)', v: (r) => r.sec || '—', s: (r) => r.sec, c: (r) => r.sec ? '' : 'dim'};
 const YN = (l, f) => ({l, v: (r) => f(r) ? '✓' : '✕', s: (r) => f(r) ? 1 : 0, c: (r) => f(r) ? 'yes' : 'no'});
 const COLS = {
   ov: [CO, {l: '국가', v: (r) => CN[r.c], s: (r) => ORD[r.c]}, {l: '시장', v: (r) => r.b, s: (r) => r.b}, SEC, IND,
-    MC, {l: '주가', n: 1, v: price, s: (r) => r.p != null && r.mc != null && r.mcl ? r.p * r.mc / r.mcl : null, c: (r) => r.p == null ? 'dim' : ''}, FY, M('매출', (r) => L(r, 'a_revenue')), P('매출 증감', growth, 1),
+    MC, MCU, {l: '주가', n: 1, v: price, s: (r) => r.p != null && r.mc != null && r.mcl ? r.p * r.mc / r.mcl : null, c: (r) => r.p == null ? 'dim' : ''}, FY, M('매출', (r) => L(r, 'a_revenue')), P('매출 증감', growth, 1),
     X('PER', per, (r) => isLoss(r) ? '적자' : mult(per(r))), X('PBR', pbr), X('PSR', psr), X('PCR', pcr), X('PEG', peg), P('ROE', roe),
     M('영업이익', (r) => L(r, 'a_operating_income'), 1), P('영업이익률', opm), M('지배주주 순이익', (r) => L(r, 'a_net_income_parent'), 1), P('순이익률', npm), P('순이익 증감', nig, 1),
     M('영업현금흐름', (r) => L(r, 'a_cfo'), 1), M('설비투자', (r) => L(r, 'a_capex')), M('잉여현금흐름', fcfv, 1), P('FCF 수익률', fcfy),
     M('총자산', (r) => r.b_total_assets), M('자본', (r) => r.b_total_equity, 1), M('현금', (r) => r.b_cash), M('총차입금', (r) => r.b_total_debt),
     {l: '부채비율', n: 1, v: (r) => der(r) == null ? '—' : nf.format(Math.round(der(r) * 100)) + '%', s: der, c: (r) => der(r) == null ? 'dim' : ''}],
-  va: [CO, SEC, IND, MC, X('PER', per, (r) => isLoss(r) ? '적자' : mult(per(r))), X('PBR', pbr), X('PSR', psr), X('PCR', pcr), X('PEG', peg),
+  va: [CO, SEC, IND, MC, MCU, X('PER', per, (r) => isLoss(r) ? '적자' : mult(per(r))), X('PBR', pbr), X('PSR', psr), X('PCR', pcr), X('PEG', peg),
     P('ROE', roe), P('영업이익률', opm), P('순이익 증감', nig, 1), P('FCF 수익률', fcfy)],
   pl: [CO, FY, M('매출', (r) => L(r, 'a_revenue')), P('매출 증감', growth, 1), M('매출총이익', (r) => r.b_gross_profit), M('영업이익', (r) => L(r, 'a_operating_income'), 1),
     P('영업이익률', opm), M('지배주주 순이익', (r) => L(r, 'a_net_income_parent'), 1), P('순이익률', npm)],
-  cf: [CO, FY, M('영업현금흐름', (r) => L(r, 'a_cfo'), 1), M('설비투자', (r) => L(r, 'a_capex')), M('잉여현금흐름', (r) => L(r, 'a_fcf'), 1), M('지배주주 순이익', (r) => L(r, 'a_net_income_parent'), 1), MC],
+  cf: [CO, FY, M('영업현금흐름', (r) => L(r, 'a_cfo'), 1), M('설비투자', (r) => L(r, 'a_capex')), M('잉여현금흐름', (r) => L(r, 'a_fcf'), 1), M('지배주주 순이익', (r) => L(r, 'a_net_income_parent'), 1), MC, MCU],
   bs: [CO, FY, M('총자산', (r) => r.b_total_assets), M('총부채', (r) => r.b_total_liabilities), M('자본', (r) => r.b_total_equity, 1), M('현금', (r) => r.b_cash), M('총차입금', (r) => r.b_total_debt),
     {l: '부채비율', n: 1, v: (r) => der(r) == null ? '—' : nf.format(Math.round(der(r) * 100)) + '%', s: der, c: (r) => der(r) == null ? 'dim' : ''}],
   tt: [CO, {l: '합산 기준', v: (r) => r.tt ? r.tt.bs : '—', s: (r) => r.tt && r.tt.bs, c: (r) => r.tt ? '' : 'dim'}, {l: '기준일', v: (r) => r.tt ? r.tt.pe : '—', s: (r) => r.tt && r.tt.pe, c: (r) => r.tt ? '' : 'dim'},
@@ -403,7 +403,7 @@ const COLS = {
 const DESC = {
   '기업': '티커와 회사 이름. 행을 누르면 3개 연도 수치가 나옵니다.', '국가': '상장한 나라.', '시장': '상장한 거래소·시장 구분.', '업종': '각 나라 공식 분류에 따른 업종(미국 SIC, 일본 33업종, 한국 표준산업분류, 중국 증감회 분류).', '업종(세)': '각 나라 공식 분류에 따른 업종(미국 SIC, 일본 33업종, 한국 표준산업분류, 중국 증감회 분류). 나라마다 이름과 촘촘함이 다릅니다.',
   '업종(대)': '나라별 업종을 공통 대분류로 다시 묶은 값입니다. GICS 섹터 구성을 참고해 업종 코드에 규칙을 적용한 자체 대응이라 공식 GICS 배정과 다를 수 있습니다. 중국 제조업은 세부 분류가 없어 따로 묶었습니다.',
-  '시가총액': '주가 × 주식 수. 회사 전체의 시장 가격입니다. 비교를 위해 원화로 환산했고, 옆의 달러 값은 같은 환율로 다시 나눈 값입니다(B는 10억 달러, M은 100만 달러).', '시가총액 합': '그 업종 기업들의 시가총액을 모두 더한 값(원화 환산).',
+  '시가총액(원)': '주가 × 주식 수. 회사 전체의 시장 가격입니다. 비교를 위해 원화로 환산했습니다.', '시가총액(달러)': '원화 환산 시가총액을 같은 환율로 달러로 바꾼 값입니다. B는 10억 달러, M은 100만 달러입니다.', '시가총액 합': '그 업종 기업들의 시가총액을 모두 더한 값(원화 환산).',
   '주가': '시세 기준일의 종가(현지 통화).', '최근 결산': '가장 최근 연간 결산일. 재무 수치는 이 결산 기준입니다.',
   '매출': '한 해 동안 물건·서비스를 팔아 번 총액(최근 결산, 보고 통화).', '매출 증감': '최근 결산 매출이 바로 전 해보다 얼마나 늘거나 줄었는지(계산값).',
   '매출총이익': '매출에서 매출원가를 뺀 이익.', '영업이익': '본업에서 번 이익. 매출에서 원가와 판매·관리비를 뺀 값.', '영업이익률': '영업이익 ÷ 매출. 본업의 수익성을 보여 줍니다. 높을수록 좋습니다.',
