@@ -1,0 +1,41 @@
+# data.json·etf.json이 바뀌어 main에 올라오면 Supabase DB에 다시 적재한다.
+# 저장소 Settings > Secrets and variables > Actions에 SUPABASE_DB_URL(Supabase의 Session pooler 연결 문자열)을
+# 넣기 전까지는 아무것도 하지 않고 끝난다. 화면(GitHub Pages)은 이 작업과 상관없이 계속 data.json으로 돈다.
+name: DB 적재
+
+on:
+  push:
+    branches: [main]
+    paths: ['data.json', 'etf.json', 'db/**', '.github/workflows/load-db.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: load-db
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: 연결 정보 확인
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::notice::SUPABASE_DB_URL 비밀값이 없어 적재를 건너뜁니다."
+          fi
+      - uses: actions/checkout@v4
+        if: env.SUPABASE_DB_URL != ''
+      - name: 적재용 CSV 만들기
+        if: env.SUPABASE_DB_URL != ''
+        run: python3 db/build_rows.py . "$RUNNER_TEMP/out"
+      - name: 표 구조 맞추기
+        if: env.SUPABASE_DB_URL != ''
+        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f db/schema.sql
+      - name: 데이터 바꿔 넣기
+        if: env.SUPABASE_DB_URL != ''
+        run: psql "$SUPABASE_DB_URL" -v dir="$RUNNER_TEMP/out" -f db/load.sql

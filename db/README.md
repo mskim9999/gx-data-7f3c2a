@@ -1,0 +1,33 @@
+# DB·API 구성
+
+화면(GitHub Pages)은 그대로 두고, 같은 데이터를 Supabase(무료 요금제) Postgres에 넣어
+읽기 전용 API로 조회하게 하는 구성입니다. 설정을 넣기 전까지는 예전처럼 `data.json`으로 돕니다.
+
+## 흐름
+
+1. PC 수집 스크립트가 `data.json`·`etf.json`을 만들어 main에 올립니다(지금과 같음).
+2. GitHub Actions `DB 적재`가 `db/build_rows.py`로 화면과 같은 계산값(PER·ROE 등)을 미리 만들고,
+   `db/schema.sql`로 표 구조를 맞춘 뒤 `db/load.sql`로 한 번에 바꿔 넣습니다(적재 중에도 이전 데이터가 보임).
+3. 화면(`index.html`)은 `api-config.js`에 주소와 공개 키가 있으면 조건에 맞는 50줄만 API에서 받습니다.
+   API가 응답하지 않으면 자동으로 `data.json`으로 돌아갑니다. 주소 끝에 `?json=1`을 붙이면 비교용으로 `data.json`만 씁니다.
+
+## 표
+
+| 표 | 내용 |
+|---|---|
+| `companies` | 기업 1줄씩. 정렬·필터용 계산 열과 화면용 원본 행(`r`) |
+| `company_daily` | 날짜별 주가·시가총액·PER·PBR 기록(180일 보관) |
+| `etfs` | ETF 목록 |
+| `meta` | 기준일·환율 등 |
+
+익명 사용자는 조회만 할 수 있습니다(RLS). 쓰기는 적재용 DB 계정만 합니다.
+
+## 처음 한 번 설정
+
+1. supabase.com에서 무료 프로젝트를 만듭니다.
+2. 프로젝트의 **Connect** 화면에서 **Session pooler** 연결 문자열(비밀번호 포함)을 복사해
+   이 저장소 **Settings > Secrets and variables > Actions**에 `SUPABASE_DB_URL`로 넣습니다.
+   이 값은 쓰기 권한이 있으니 화면 코드나 채팅에 붙여 넣지 않습니다.
+3. **Actions > DB 적재 > Run workflow**로 한 번 돌립니다.
+4. 프로젝트 **Settings > API**의 Project URL과 공개 키(publishable 또는 anon)를 `api-config.js`에 넣습니다.
+   `service_role`·secret 키는 절대 넣지 않습니다.

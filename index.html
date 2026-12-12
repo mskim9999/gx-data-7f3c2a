@@ -306,6 +306,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dname"></aside>
 
+<script src="api-config.js"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id);
@@ -494,6 +495,9 @@ function indview() {
   iRows = Object.entries(g).filter(([, a]) => a.length >= 5).map(([k, a]) => { const e = a.filter((r) => ok(r) && eNI(r) != null);
     return {k, n: a.length, mc: a.reduce((s, r) => s + (r.mc || 0), 0) || null, per: med(a.map(per)), pbr: med(a.map(pbr)), psr: med(a.map(psr)), roe: med(a.map(roe)), opm: med(a.map(opm)), g: med(a.map(growth)), fy: med(a.map(fcfy)),
       loss: e.length >= 3 ? e.filter(isLoss).length / e.length : null}; });
+  indDraw();
+}
+function indDraw() {
   iRows.sort((a, b) => { const x = a[iSort], y = b[iSort]; if (x == null) return y == null ? 0 : 1; if (y == null) return -1; return typeof x === 'string' ? iDir * x.localeCompare(y, 'ko') : iDir * (x - y); });
   $('ith').innerHTML = '<tr>' + ICOLS.map(([l, k], i) => `<th class="s${i ? ' num' : ' st'}" data-k="${k}" data-tip="${esc((DESC[l] || '') + (i > 2 && l !== '적자 기업' ? ' 여기서는 업종 내 중앙값(가운데 값)입니다.' : ''))}" aria-sort="${k === iSort ? (iDir > 0 ? 'ascending' : 'descending') : 'none'}">${l}${i > 2 ? ' 중앙값' : ''}<span class="ar"><i></i><i></i></span></th>`).join('').replace('적자 기업 중앙값', '적자 기업 비율') + '</tr>';
   $('itb').innerHTML = iRows.map((x, i) => `<tr data-i="${i}"><td class="st w" title="${esc(x.k)}"><b>${esc(x.k)}</b></td><td class="num">${nf.format(x.n)}</td><td class="num">${won(x.mc)}</td>
@@ -536,7 +540,8 @@ function draw() {
 $('hbar').addEventListener('scroll', () => { if ($('tw').scrollLeft !== $('hbar').scrollLeft) $('tw').scrollLeft = $('hbar').scrollLeft; });
 $('tw').addEventListener('scroll', () => { if ($('hbar').scrollLeft !== $('tw').scrollLeft) $('hbar').scrollLeft = $('tw').scrollLeft; });
 addEventListener('resize', () => { if (D) $('hbin').style.width = $('tw').querySelector('table').scrollWidth + 'px'; });
-function csv() {
+function csv() { csvJson(); }
+function csvJson() {
   const cols = COLS[tab], q = (s) => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   const lines = [['순위', ...cols.map((c) => c.l), ...(tab === 'ov' ? [] : ['보고 통화'])].map(q).join(',')];
   view.forEach((r, i) => lines.push([String(i + 1), ...cols.map((c) => String(c.txt ? c.txt(r) : c.v(r))), ...(tab === 'ov' ? [] : [cur(r) || ''])].map(q).join(',')));
@@ -577,6 +582,9 @@ function cov() {
   const items = [['시세·시가총액', B.filter((r) => r.mc != null).length], ['연간 재무', B.filter((r) => r.fy).length], ['최근 12개월', B.filter((r) => r.tt).length], ['매출', has('a_revenue')],
     ['영업이익', has('a_operating_income')], ['지배주주 순이익', has('a_net_income_parent')], ['영업현금흐름', has('a_cfo')], ['설비투자', has('a_capex')], ['잉여현금흐름', has('a_fcf')],
     ['매출총이익', hasb('b_gross_profit')], ['총자산', hasb('b_total_assets')], ['자본', hasb('b_total_equity')], ['현금', hasb('b_cash')], ['총차입금', hasb('b_total_debt')], ['매출 3년 이상', B.filter((r) => (r.ny || 0) >= 3).length]];
+  covDraw(n, items);
+}
+function covDraw(n, items) {
   $('cov').innerHTML = items.map(([l, k]) => { const p = n ? k / n * 100 : 0; return `<div class="frow" title="${nf.format(k)} / ${nf.format(n)}개"><span>${l}</span><div class="track"><div class="fill ${p < 20 ? 'none' : p < 60 ? 'low' : ''}" style="width:${p}%"></div></div><span class="n">${Math.round(p)}%</span></div>`; }).join('');
   const where = country === 'ALL' ? '4개국' : CN[country];
   $('mh1').textContent = where + ' 수집 현황';
@@ -636,7 +644,7 @@ $('strip').addEventListener('click', (e) => { const b = e.target.closest('button
 // 전체 국가 상태에서 특정 시장을 고르면 그 시장의 국가를 자동으로 고른다(업종 목록이 바로 나오도록)
 function pickCountry() { const v = $('fb').value; if (country !== 'ALL' || v === 'ALL') return false; country = v.split('|')[0]; setHash(); render(); return true; }
 $('fb').addEventListener('change', () => { if (pickCountry()) return; syncStrip(); inds(); apply(); cov(); indview(); });
-['fi', 'fp'].forEach((id) => $(id).addEventListener('change', apply));
+['fi', 'fp'].forEach((id) => $(id).addEventListener('change', () => apply()));
 $('fc').addEventListener('change', () => { country = $('fc').value; $('fb').value = 'ALL'; setHash(); render(); });
 const cfLabel = () => { const open = !$('cfbox').hidden, n = conds.filter(active).length;
   $('cftog').textContent = (open ? '조합 필터 접기 ▴' : '조합 필터 펼치기 ▾') + (n ? ` · 적용 ${n}개` : ''); $('cftog').setAttribute('aria-expanded', String(open)); };
@@ -663,7 +671,7 @@ $('ttabs').addEventListener('click', (e) => { const b = e.target.closest('button
 $('th').addEventListener('click', (e) => { const th = e.target.closest('th.s'); if (!th) return; const i = +th.dataset.i;
   if (i === sortI) sortD = -sortD; else { sortI = i; sortD = COLS[tab][i].n ? -1 : 1; } apply(); });
 $('rst').addEventListener('click', () => { ['fb', 'fi', 'fp'].forEach((id) => $(id).value = 'ALL'); $('fq').value = ''; conds = defConds(); drawCF(); preset = 'top'; tab = 'ov'; [sortI, sortD] = DEF_SORT.ov; syncStrip(); render(); });
-$('csv').addEventListener('click', csv); $('csv2').addEventListener('click', csv);
+$('csv').addEventListener('click', () => csv()); $('csv2').addEventListener('click', () => csv());
 $('pf').addEventListener('click', () => { page = 0; draw(); });
 $('pp').addEventListener('click', () => { page--; draw(); });
 $('pn').addEventListener('click', () => { page++; draw(); });
@@ -676,8 +684,148 @@ document.addEventListener('mouseover', (e) => { const th = e.target.closest && e
   tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = (r.bottom - 14) + 'px'; });
 document.addEventListener('scroll', () => { tip.hidden = true; }, true);
 
+// ── DB·API 모드 ─────────────────────────────────────────────
+// api-config.js에 Supabase 주소와 공개 키가 있으면, data.json 대신 DB의 읽기 전용 API에서
+// 조건에 맞는 줄만 받아 온다. 설정이 비었거나 API가 응답하지 않으면 예전처럼 data.json을 쓴다.
+// 주소 끝에 ?json=1을 붙이면 API를 쓰지 않고 data.json으로 본다(비교·점검용).
+let API = window.GX_API && GX_API.url && GX_API.key && !/[?&]json=1/.test(location.search) ? window.GX_API : null;
+const JSONF = {boards, inds, apply, draw, csv, cov, indview};
+// 표 열별 DB 정렬 키(COLS 순서와 같다)
+const SK = {
+  ov: ['n', 'ord', 'b', 'ind', 'mc', 'k_price', 'fy_last', 'k_rev', 'growth', 'per', 'pbr', 'psr', 'pcr', 'peg', 'roe', 'k_op', 'opm', 'k_ni', 'npm', 'nig', 'k_cfo', 'k_capex', 'k_fcf', 'fcfy', 'k_assets', 'k_equity', 'k_cash', 'k_debt', 'der'],
+  va: ['n', 'ind', 'mc', 'per', 'pbr', 'psr', 'pcr', 'peg', 'roe', 'opm', 'nig', 'fcfy'],
+  pl: ['n', 'fy_last', 'k_rev', 'growth', 'k_gp', 'k_op', 'opm', 'k_ni', 'npm'],
+  cf: ['n', 'fy_last', 'k_cfo', 'k_capex', 'k_afcf', 'k_ni', 'mc'],
+  bs: ['n', 'fy_last', 'k_assets', 'k_liab', 'k_equity', 'k_cash', 'k_debt', 'der'],
+  tt: ['n', 'tt_bs', 'tt_pe', 'k_tt_rev', 'k_tt_op', 'k_tt_ni', 'k_tt_cfo', 'k_tt_capex', 'k_tt_fcf'],
+  ck: ['n', 'b', 'has_mc', 'has_fy', 'ny', 'has_tt', 'has_cfo', 'has_assets', 'has_debt'],
+};
+const apiHeaders = (extra) => Object.assign({apikey: API.key}, API.key.startsWith('sb_') ? {} : {Authorization: 'Bearer ' + API.key}, extra || {});
+const apiBase = () => API.url.replace(/\/+$/, '') + '/rest/v1/';
+async function rest(path, opt = {}) {
+  const res = await fetch(apiBase() + path, {method: opt.method || 'GET', headers: apiHeaders(opt.headers), body: opt.body});
+  if (!res.ok) throw new Error('API ' + res.status);
+  return opt.raw ? res : res.json();
+}
+const rpc = (fn, args) => rest('rpc/' + fn, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(args || {})});
+const enc = encodeURIComponent;
+const totalOf = (res) => { const m = /\/(\d+)$/.exec(res.headers.get('content-range') || ''); return m ? +m[1] : 0; };
+const apiCount = async (qs) => totalOf(await rest('companies?select=id&limit=1' + qs, {raw: true, headers: {Prefer: 'count=exact'}}));
+const PBQ = {ALL: [], A: ['per=lt.10'], B: ['per=gte.10', 'per=lt.20'], C: ['per=gte.20', 'per=lt.40'], D: ['per=gte.40'], L: ['is_loss=is.true'], X: ['per=is.null', 'is_loss=is.false']};
+const STQ = {ANN: 'has_fy=is.true', NOANN: 'has_fy=is.false', TTM: 'has_tt=is.true', NOTTM: 'has_tt=is.false', NOPX: 'has_mc=is.false'};
+// 화면의 조건(국가·시장·업종·PER 구간·조합 필터·검색)을 API 조건으로 바꾼다
+function apiFilters() {
+  const p = [], b = $('fb').value, fi = $('fi').value, q = $('fq').value.trim().replace(/[*%_"\\]/g, '');
+  if (country !== 'ALL') p.push('c=eq.' + enc(country));
+  if (b !== 'ALL') { const i = b.indexOf('|'); p.push('c=eq.' + enc(b.slice(0, i)), 'b=eq.' + enc(b.slice(i + 1))); }
+  if (fi !== 'ALL') p.push('ind=eq.' + enc(fi));
+  p.push(...PBQ[$('fp').value]);
+  conds.filter(active).forEach((c) => { const f = cfOf(c.k); if (f[4]) { if (STQ[c.v]) p.push(STQ[c.v]); } else p.push('cf_' + c.k + '=' + (c.op === 'ge' ? 'gte.' : 'lte.') + enc(+c.v)); });
+  if (q) p.push('or=' + enc(`(n.ilike."*${q}*",t.ilike."*${q}*")`));
+  return p.length ? '&' + p.join('&') : '';
+}
+const apiOrder = () => { const k = sortI < 0 ? 'mc' : SK[tab][sortI]; return `&order=${k}.${sortD > 0 ? 'asc' : 'desc'}.nullslast${k === 'mc' ? '' : ',mc.desc.nullslast'},id.asc`; }; // 같은 값끼리는 data.json처럼 시가총액 큰 순
+const apiPreset = () => (PRESETS.find((p) => p[0] === preset) || [])[2] ? '&pf_' + preset + '=is.true' : '';
+let BL = [], seqA = 0, seqD = 0, seqI = 0, vcount = 0, vqs = '';
+function apiFail(e) { console.error(e); $('loading').hidden = false; $('loading').textContent = '데이터 서버에 연결하지 못했습니다. 잠시 뒤 새로 고침해 주세요.'; }
+if (API) {
+  boards = function () {
+    const keep = $('fb').value, set = {};
+    BL.forEach((x) => { if (country === 'ALL' || x.c === country) (set[x.c] ||= new Set()).add(x.b); });
+    const cs = Object.keys(set).sort((a, b) => ORD[a] - ORD[b]);
+    const opts = cs.flatMap((c) => [...set[c]].sort().map((b) => [c + '|' + b, (country === 'ALL' ? CN[c] + ' ' : '') + b]));
+    $('fb').innerHTML = `<option value="ALL">${country === 'ALL' ? '전체 시장' : CN[country] + ' 전체'}</option>` + opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+    $('fb').value = opts.some(([v]) => v === keep) ? keep : 'ALL';
+    $('strip').innerHTML = `<button data-b="ALL">${country === 'ALL' ? '전체 시장' : CN[country] + ' 전체'}</button>` + opts.map(([v, l]) => `<button data-b="${esc(v)}">${esc(l)}</button>`).join('');
+    syncStrip();
+  };
+  inds = function () {
+    const keep = $('fi').value;
+    if (country === 'ALL') { $('fi').innerHTML = '<option value="ALL">국가를 먼저 고르세요</option>'; $('fi').disabled = true; return; }
+    const my = ++seqI;
+    rpc('industry_counts', {p_c: country, p_b: $('fb').value}).then((rows) => {
+      if (my !== seqI) return;
+      const list = rows.map((x) => x.ind).sort((a, b) => a.localeCompare(b, 'ko')), cnt = Object.fromEntries(rows.map((x) => [x.ind, x.n]));
+      $('fi').disabled = false;
+      $('fi').innerHTML = '<option value="ALL">전체 업종</option>' + list.map((k) => `<option value="${esc(k)}">${esc(k)} (${cnt[k]})</option>`).join('');
+      $('fi').value = list.includes(keep) ? keep : 'ALL';
+      if ($('fi').value !== keep) apply();
+    }).catch(apiFail);
+  };
+  apply = function () {
+    const my = ++seqA, F = apiFilters(), q = $('fq').value.trim();
+    page = 0; vqs = F + apiPreset();
+    Promise.all([apiCount(F), ...PRESETS.map(([k, , f]) => f ? apiCount(F + '&pf_' + k + '=is.true') : null)]).then((ns) => {
+      if (my !== seqA) return;
+      $('chips').innerHTML = PRESETS.map(([k, l, f], i) => `<button class="chip" data-p="${k}" aria-pressed="${preset === k}">${l}<span class="k">${nf.format(f ? ns[i + 1] : ns[0])}</span></button>`).join('');
+    }).catch(apiFail);
+    const n = [country !== 'ALL', $('fb').value !== 'ALL', $('fi').value !== 'ALL', $('fp').value !== 'ALL', preset !== 'top', !!q].filter(Boolean).length + conds.filter(active).length;
+    $('apn').textContent = n; $('ap').classList.toggle('on', n > 0); cfLabel();
+    draw();
+  };
+  draw = async function () {
+    const my = ++seqD;
+    try {
+      const res = await rest(`companies?select=r${vqs}${apiOrder()}&limit=${PER}&offset=${page * PER}`, {raw: true, headers: {Prefer: 'count=exact'}});
+      const rows = (await res.json()).map((x) => x.r);
+      if (my !== seqD) return;
+      vcount = totalOf(res); view = rows;
+      $('loading').hidden = true;
+      $('cnt').textContent = nf.format(vcount);
+      head();
+      const pages = Math.max(1, Math.ceil(vcount / PER));
+      $('none').hidden = vcount > 0;
+      $('tb').innerHTML = rows.map((r, i) => `<tr data-i="${i}"><td class="rk">${page * PER + i + 1}</td>` + COLS[tab].map((c) =>
+        `<td class="${c.n ? 'num ' : ''}${c.st ? 'st ' : ''}${c.w ? 'w ' : ''}${c.c ? c.c(r) : ''}"${c.w ? ` title="${esc(c.v(r))}"` : ''}>${c.html ? c.html(r) : esc(c.v(r))}</td>`).join('') + '</tr>').join('');
+      $('pinfo').textContent = vcount ? `${nf.format(page * PER + 1)}–${nf.format(Math.min(vcount, page * PER + PER))} / ${nf.format(vcount)}개` : '';
+      $('pp').disabled = $('pf').disabled = page === 0; $('pn').disabled = page >= pages - 1;
+      $('hbin').style.width = $('tw').querySelector('table').scrollWidth + 'px'; $('hbar').scrollLeft = $('tw').scrollLeft;
+    } catch (e) { apiFail(e); }
+  };
+  csv = async function () {
+    const all = [];
+    try {
+      for (let off = 0; ; off += 1000) {
+        const part = (await rest(`companies?select=r${vqs}${apiOrder()}&limit=1000&offset=${off}`)).map((x) => x.r);
+        all.push(...part); if (part.length < 1000) break;
+      }
+    } catch (e) { apiFail(e); return; }
+    const keep = view; view = all; csvJson(); view = keep;
+  };
+  cov = function () {
+    if (vw !== 'matrix') return;
+    rpc('coverage_stats', {p_c: country, p_b: $('fb').value}).then((s) => {
+      const n = s.n, items = [['시세·시가총액', s.mc], ['연간 재무', s.fy], ['최근 12개월', s.tt], ['매출', s.rev], ['영업이익', s.op], ['지배주주 순이익', s.ni], ['영업현금흐름', s.cfo],
+        ['설비투자', s.capex], ['잉여현금흐름', s.fcf], ['매출총이익', s.gp], ['총자산', s.assets], ['자본', s.equity], ['현금', s.cash], ['총차입금', s.debt], ['매출 3년 이상', s.ny3]];
+      covDraw(n, items);
+    }).catch(apiFail);
+  };
+  indview = function () {
+    $('ih1').textContent = (country === 'ALL' ? '' : CN[country] + ' ') + '업종 비교';
+    $('inone').hidden = country !== 'ALL';
+    if (country === 'ALL') { $('ith').innerHTML = $('itb').innerHTML = ''; return; }
+    if (vw !== 'ind') return;
+    rpc('industry_stats', {p_c: country, p_b: $('fb').value}).then((rows) => { iRows = rows; indDraw(); }).catch(apiFail);
+  };
+}
+
 drawCF(); fromHash(); render();
 (async () => {
+  if (API) {
+    try {
+      $('loading').textContent = '데이터 서버에서 불러오는 중…';
+      const [meta, bl] = await Promise.all([rest('meta?k=eq.data&select=v'), rpc('board_list')]);
+      if (!meta.length || !bl.length) throw new Error('empty');
+      BL = bl; D = Object.assign({}, meta[0].v, {rows: {length: meta[0].v.n_rows}});
+      if (D.pxd) {
+        $('snapd').textContent = D.asof;
+        $('pxnote').textContent = `시세는 종가 기준입니다: 미국 ${D.pxd.US}, 일본 ${D.pxd.JP}, 한국 ${D.pxd.KR}, 중국 ${D.pxd.CN}. 새 종가를 받지 못한 일부 종목은 이전 날짜 값이 남아 있으며, 상세 화면의 주가 옆 날짜로 확인할 수 있습니다. 시가총액 원화 환산은 ${D.fxd} 환율(1달러 ${D.usdkrw.toLocaleString('ko-KR')}원) 기준입니다.`;
+      } else $('snapd').textContent = D.asof || '';
+      render();
+      return;
+    } catch (err) { console.error('API 연결 실패, data.json으로 전환', err); }
+  }
+  if (API) { API = null; ({boards, inds, apply, draw, csv, cov, indview} = JSONF); $('loading').hidden = false; $('loading').textContent = '데이터를 불러오는 중…'; }
   try {
     const res = await fetch('data.json');
     if (!res.ok) throw new Error(res.status);
