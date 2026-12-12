@@ -59,16 +59,12 @@ tr.det td{background:var(--bg);white-space:normal;text-align:left;padding:12px 1
 </style>
 </head>
 <body>
-<div id="lock" style="max-width:420px;margin:12vh auto;padding:0 20px">
-  <div class="card">
-    <h2 style="font-size:17px">관리자</h2>
-    <p class="note" id="lmsg">비밀번호를 넣으면 베타 기능과 분석 내용이 열립니다.</p>
-    <form id="lf" style="display:flex;gap:8px;margin-top:12px">
-      <input type="password" id="lpw" autocomplete="current-password" aria-label="비밀번호" style="flex:1;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px">
-      <button id="lbtn" style="font:inherit;font-weight:600;border:0;border-radius:6px;padding:8px 16px;background:var(--acc);color:var(--card);cursor:pointer">열기</button>
-    </form>
-    <p class="note" style="margin-top:14px"><a href="./" style="color:var(--acc)">← 스크리너로 돌아가기</a> · <a href="#" id="lout" style="color:var(--acc)">이 브라우저의 베타 기능 끄기</a></p>
-  </div>
+<div id="lock" style="max-width:320px;margin:22vh auto;padding:0 20px">
+  <form id="lf" style="display:flex;gap:8px">
+    <input type="password" id="lpw" autocomplete="current-password" aria-label="비밀번호" autofocus style="flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 10px">
+    <button id="lbtn" style="font:inherit;font-weight:600;border:0;border-radius:6px;padding:9px 16px;background:var(--acc);color:var(--card);cursor:pointer">열기</button>
+  </form>
+  <p class="note" id="lmsg" style="margin-top:10px;min-height:1.5em"></p>
 </div>
 
 <header hidden id="hd">
@@ -190,7 +186,7 @@ async function unlock(pw){
 }
 document.getElementById('lf').addEventListener('submit',async ev=>{
   ev.preventDefault();const m=document.getElementById('lmsg'),btn=document.getElementById('lbtn');
-  btn.disabled=true;m.textContent='확인하는 중입니다…';
+  btn.disabled=true;m.textContent='';
   try{
     const D=await unlock(document.getElementById('lpw').value);
     document.getElementById('lpw').value='';
@@ -201,7 +197,6 @@ document.getElementById('lf').addEventListener('submit',async ev=>{
     m.textContent=err.message==='nofile'?'암호화된 자료 파일이 아직 올라와 있지 않습니다.':'비밀번호가 맞지 않습니다.';btn.disabled=false;
   }
 });
-document.getElementById('lout').addEventListener('click',ev=>{ev.preventDefault();try{localStorage.removeItem('gxAdmin')}catch(_){}document.getElementById('lmsg').textContent='이 브라우저에서 베타 기능을 껐습니다.'});
 </script>
 </body>
 </html>
