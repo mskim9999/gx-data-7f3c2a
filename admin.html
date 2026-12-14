@@ -595,18 +595,35 @@ $q('askB').onclick=()=>{const p=$q('askP');p.hidden=!p.hidden;if(!p.hidden){ctxL
 $q('askX').onclick=()=>$q('askP').hidden=true;
 $q('askL').addEventListener('click',e=>{const b=e.target.closest('.ex button');if(b){$q('askQ').value=b.textContent;send()}});
 $q('askQ').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
-$q('askS').onclick=send;
+$q('askS').onclick=()=>send();
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{hist=[];if(!$q('askP').hidden){ctxLine();empty()}}));
-async function send(){const q=$q('askQ').value.trim();if(!q||busy)return;busy=true;$q('askQ').value='';
-  const c=cur(),L=$q('askL');if(!hist.length)L.innerHTML='';
-  L.insertAdjacentHTML('beforeend',`<div class="q">${esc(q)}</div><div class="a"><span class="note">근거를 모아 묻는 중입니다…</span></div>`);const box=L.lastElementChild;L.scrollTop=L.scrollHeight;
+async function send(again){const q=again||$q('askQ').value.trim();if(!q||busy)return;busy=true;$q('askQ').value='';
+  const c=cur(),L=$q('askL');if(!hist.length&&!again)L.innerHTML='';
+  if(!again)L.insertAdjacentHTML('beforeend',`<div class="q">${esc(q)}</div>`);
+  L.insertAdjacentHTML('beforeend',`<div class="a"><span class="note st">질문 서버에 연결하는 중입니다…</span><div class="tx"></div></div>`);const box=L.lastElementChild,st=box.querySelector('.st'),tx=box.querySelector('.tx');L.scrollTop=L.scrollHeight;
+  const t0=Date.now();let stMsg='질문 서버에 연결하는 중입니다',text='',done=false;
+  const tick=setInterval(()=>{if(!done&&st.isConnected)st.textContent=`${stMsg}… ${Math.round((Date.now()-t0)/1000)}초`},1000);
   const vis=(c.det||document.getElementById(c.s)).innerText.slice(0,6000);
   const body={q,tab:c.s,key:c.k||'',doc:c.doc||'',visible:vis,checklist:c.k&&window.askChecklist?window.askChecklist(c.k):'',history:hist.slice(-3)};
-  try{const r=await fetch(SRV+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();
-    if(!r.ok)throw new Error(j.error||r.status);
-    box.innerHTML=cfBadge(md(j.a))+`<div class="m">넘긴 자료: ${esc(j.sources.join(', '))} · ${esc(j.model)} · ${(j.ms/1000).toFixed(1)}초${j.tokens?' · '+j.tokens.toLocaleString()+' 토큰':''}</div>`;hist.push({q,a:j.a})}
-  catch(err){box.innerHTML=`<span class="neg">답을 받지 못했습니다.</span> ${String(err).includes('Failed to fetch')?'이 PC에서 질문 서버가 꺼져 있거나, 이 PC가 아닌 곳에서 열었습니다. 질문 서버는 회사 PC에서만 켤 수 있습니다.':esc(String(err.message||err))}`}
-  busy=false;L.scrollTop=L.scrollHeight}
+  const ac=new AbortController(),kill=setTimeout(()=>ac.abort(),240000);
+  const fail=(msg,retry)=>{done=true;st.remove();tx.insertAdjacentHTML('beforeend',`<p><span class="neg">답을 받지 못했습니다.</span> ${msg}</p>`+(retry?'<p><button class="lnk askRe">다시 묻기</button></p>':''));const rb=tx.querySelector('.askRe');if(rb)rb.onclick=()=>{box.remove();send(q)}};
+  try{const r=await fetch(SRV+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('서버 응답 '+r.status))}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',fin=null,err=null;
+    for(;;){const {value,done:d}=await rd.read();if(d)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;const m=JSON.parse(line);
+        if(m.t==='status'){stMsg=m.msg}
+        else if(m.t==='reset'){text='';tx.innerHTML='';stMsg=m.msg}
+        else if(m.t==='delta'){text+=m.text;stMsg='답을 받는 중입니다';tx.innerHTML=cfBadge(md(text));L.scrollTop=L.scrollHeight}
+        else if(m.t==='done'){fin=m}else if(m.t==='error'){err=m}}}
+    if(err){if(text){done=true;st.remove();tx.insertAdjacentHTML('beforeend',`<p class="note">${esc(err.msg)}</p>`)}else fail(esc(err.msg),err.kind!=='quota'&&err.kind!=='nokey')}
+    else if(fin&&text){done=true;st.remove();tx.innerHTML=cfBadge(md(text));box.insertAdjacentHTML('beforeend',`<div class="m">넘긴 자료: ${esc(fin.sources.join(', '))} · ${esc(fin.model)} · ${(fin.ms/1000).toFixed(1)}초${fin.tokens?' · '+fin.tokens.toLocaleString()+' 토큰':''}</div>`);hist.push({q,a:text})}
+    else fail('서버가 답을 끝맺지 못했습니다.',true)}
+  catch(err){const s=String(err&&err.message||err);
+    if(err&&err.name==='AbortError')fail('4분이 지나도 답이 오지 않아 멈췄습니다.',true);
+    else if(/Failed to fetch|NetworkError|Load failed/i.test(s))fail(text?'답을 받는 도중 연결이 끊겼습니다.':'이 PC의 질문 서버에 닿지 않습니다. 서버가 꺼져 있거나, 이 PC가 아닌 곳에서 열었거나, 브라우저가 이 사이트의 로컬 네트워크 접근을 막았습니다(주소창의 사이트 설정에서 허용).',true);
+    else fail(esc(s),true)}
+  clearInterval(tick);clearTimeout(kill);busy=false;L.scrollTop=L.scrollHeight}
 })();
 }
 
