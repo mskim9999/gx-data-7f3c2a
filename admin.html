@@ -267,29 +267,34 @@ function rsPanel(r){
   const kd=[['주요 제품',o.k_제품],['수요자',o.k_수요자],['시장 점유율',o.k_점유율],['점유율 변화',o.k_변화],['전망',o.k_전망]].filter(x=>x[1]);
   const fl=(o.k_채움||'').split(',').map(x=>x.split('=').map(y=>y.trim())).filter(x=>x.length===2);
   const FL={제품:'제품',수요자:'수요자',점유율:'점유율',변화:'변화',전망:'전망',요인:'요인'};
-  return `<div class="rsx"><div class="hd"><h3>${esc(name)}</h3><div class="mt">${inl(o.meta||'')}</div></div>`+
+  return `<div class="rsx" data-key="${r.c}|${esc(r.t)}"><div class="hd"><h3>${esc(name)}</h3><div class="mt">${inl(o.meta||'')}</div></div>`+
     (o.sum?`<div class="sm">${cfBadge(md(o.sum))}</div>`:'')+
     (kd.length?`<div class="rst" style="background:none;padding:8px 16px 0;border:0"><b style="font-size:13px">핵심 정보</b></div><dl class="kd">${kd.map(x=>`<div><dt>${x[0]}</dt><dd>${cfBadge(esc(x[1]))}</dd></div>`).join('')}</dl>`:'')+
     (fl.length?`<div class="cov"><b style="color:var(--ink);font-weight:600">자료 채움</b>${fl.map(x=>`<span class="${x[1]==='채움'?'c1':x[1]==='부분'?'c2':'c3'}">${esc(FL[x[0]]||x[0])} ${esc(x[1])}</span>`).join('')}</div>`:'')+
     `<div class="rst">${RSEC.map(s=>`<button data-rs="${s[0]}" class="${s[0]===rsTab?'on':''}">${s[1]}</button>`).join('')}</div><div class="rsb">${rsBody(o,rsTab)}</div>`+
     `<div class="ft">공개 자료로 조사한 결과입니다. 확인 수준: <span class="cf k1">공시</span><span class="cf k2">회사 주장</span><span class="cf k3">제3자</span><span class="cf k4">추정</span><span class="cf k5">확인 불가</span>. 투자 권유가 아닙니다.</div></div>`}
-function detail(r){
+function detailTabs(r,gdHtml,gdLabel){
   const has=!!(D.rs&&D.rs[r.c+'|'+r.t]),hasPx=!!(D.px&&D.px.s[r.c+'|'+r.t]);
   let t=dTab;if(t==='rs'&&!has)t='gd';if(t==='px'&&!hasPx)t='gd';
-  const T=[['rs','기업 개요'+(has?'':' (조사 없음)')],['gd','거장 판정 근거']].concat(hasPx?[['px','주가 추이']]:[]);
+  const T=[['rs','기업 개요'+(has?'':' (조사 없음)')],['gd',gdLabel||'거장 판정 근거']].concat(hasPx?[['px','주가 추이']]:[]);
   return `<div class="ixt">${T.map(x=>`<button data-dt="${x[0]}" class="${x[0]===t?'on':''}">${x[1]}</button>`).join('')}</div>`+
     `<div class="dtp" data-p="rs" ${t==='rs'?'':'hidden'}>${rsPanel(r)}</div>`+
-    `<div class="dtp" data-p="gd" ${t==='gd'?'':'hidden'}>${detailCore(r)}</div>`+
+    `<div class="dtp" data-p="gd" ${t==='gd'?'':'hidden'}>${gdHtml}</div>`+
     (hasPx?`<div class="dtp" data-p="px" ${t==='px'?'':'hidden'}><div class="${t==='px'?'pxc':'pxl'}" data-key="${r.c}|${esc(r.t)}"></div></div>`:'')}
-document.getElementById('tb').addEventListener('click',e=>{
+function detail(r){return detailTabs(r,detailCore(r))}
+function detTabClick(e){
   let b=e.target.closest('.ixt button');
   if(b){const w=b.closest('td');dTab=b.dataset.dt;w.querySelectorAll('.ixt button').forEach(x=>x.classList.toggle('on',x===b));
     w.querySelectorAll('.dtp').forEach(p=>p.hidden=p.dataset.p!==dTab);
-    const l=w.querySelector('.dtp[data-p="px"] .pxl');if(dTab==='px'&&l){l.className='pxc';pxMount(w)}return}
+    const l=w.querySelector('.dtp[data-p="px"] .pxl');if(dTab==='px'&&l){l.className='pxc';pxMount(w)}return true}
   b=e.target.closest('.rst button');
-  if(b){const x=b.closest('.rsx'),tr=b.closest('tr.det').previousElementSibling;rsTab=b.dataset.rs;
+  if(b){const x=b.closest('.rsx');rsTab=b.dataset.rs;
     x.querySelectorAll('.rst button').forEach(y=>y.classList.toggle('on',y===b));
-    const R0=R.find(q=>q.c+'|'+q.t===tr.dataset.id);x.querySelector('.rsb').innerHTML=rsBody(D.rs[R0.c+'|'+R0.t],rsTab)}});
+    x.querySelector('.rsb').innerHTML=rsBody(D.rs[x.dataset.key],rsTab);return true}
+  return false}
+// 표 안에 펼친 내용을 보이는 폭에 맞춘다(넓은 표 안에서 가로로 밀리지 않게)
+function sizeDw(root){if(!root)return;root.querySelectorAll('.dw').forEach(d=>{const w=d.closest('.wrap');d.style.cssText='position:sticky;left:16px;box-sizing:border-box;width:'+Math.max(280,(w?w.clientWidth:root.clientWidth)-34)+'px'})}
+document.getElementById('tb').addEventListener('click',detTabClick);
 
 // 문서(간단한 마크다운 표시)
 function inl(s){return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>').replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')}
@@ -413,7 +418,9 @@ function fails(i){const G=gs();let best=null;const all=[];
 function rank(a,k){const f=I[k].val,d=I[k].dir||-1;if(!f)return a.slice().sort((x,y)=>(V.mc[y]??-1)-(V.mc[x]??-1));
   const z=I[k].sus;
   return a.slice().sort((x,y)=>{if(z){const a1=z(x)?1:0,b1=z(y)?1:0;if(a1!==b1)return a1-b1}const p=f(x),q=f(y);if(p==null&&q==null)return (V.mc[y]??-1)-(V.mc[x]??-1);if(p==null)return 1;if(q==null)return -1;return (p-q)*d||(V.mc[y]??-1)-(V.mc[x]??-1)})}
-const checklist=i=>'<div class="dg">'+gs().map(g=>`<div><h4>${GN[g]}</h4><ul>`+seq(g).map(k=>{const s=st(k,i);return `<li class="${s==='1'?'p':''}"><b>${I[k].n}</b> <span class="${s==='1'?'':s==='0'?'neg':'note'}">${why(k,i)}</span></li>`}).join('')+'</ul></div>').join('')+'</div>'+pxDiv(V.c[i],V.t[i]);
+const checklistCore=i=>'<div class="dg">'+gs().map(g=>`<div><h4>${GN[g]}</h4><ul>`+seq(g).map(k=>{const s=st(k,i);return `<li class="${s==='1'?'p':''}"><b>${I[k].n}</b> <span class="${s==='1'?'':s==='0'?'neg':'note'}">${why(k,i)}</span></li>`}).join('')+'</ul></div>').join('')+'</div>';
+const checklist=i=>'<div class="dw">'+detailTabs({c:V.c[i],t:V.t[i],n:V.n[i]},checklistCore(i),'지표 판정')+'</div>';
+document.getElementById('gout').addEventListener('click',e=>{if(detTabClick(e))e.stopPropagation()},true);
 
 function drawStep(){
   const b=base(),G=gs();let h='';const outs={};
@@ -444,7 +451,7 @@ function failTable(){
     if(fn==='f'?n>0:fn==='a'?true:n===+fn)a.push([i,f])}
   a.sort((x,y)=>x[1].f.length-y[1].f.length||(V.mc[y[0]]??-1)-(V.mc[x[0]]??-1));
   $('gfc').textContent=a.length.toLocaleString()+'개';
-  $('gft').innerHTML=a.length?'<div class="wrap"><table><thead><tr><th class="l">나라</th><th class="l">종목</th><th>시총(조 원)</th>'+(multi?'<th class="l">가장 가까운 거장</th>':'')+'<th>못 넘은 지표 수</th><th class="l">처음 걸린 지표</th><th class="w">걸러진 이유</th></tr></thead><tbody>'+a.slice(0,flim).map(([i,f])=>`<tr class="row" data-i="${i}"><td class="l">${CN[V.c[i]]}</td><td class="l">${nm(i)}</td><td>${nx(V.mc[i],2)}</td>${multi?`<td class="l">${GN[f.g]}</td>`:''}<td>${f.f.length?cnt(f.f,i):'<span class="y">통과</span>'}</td><td class="l">${f.f.length?lab(f.f[0]):'—'}</td><td class="w why">${reason(f.f,i)}</td></tr>`+(ropen===i?`<tr class="det"><td colspan="${multi?7:6}">${checklist(i)}</td></tr>`:'')).join('')+'</tbody></table></div>'+(a.length>flim?`<p style="margin:8px 0 0"><button class="lnk" data-fmore="1">200개 더 보기</button></p>`:''):'<p class="note">해당하는 종목이 없습니다.</p>';pxMount($('gft'))}
+  $('gft').innerHTML=a.length?'<div class="wrap"><table><thead><tr><th class="l">나라</th><th class="l">종목</th><th>시총(조 원)</th>'+(multi?'<th class="l">가장 가까운 거장</th>':'')+'<th>못 넘은 지표 수</th><th class="l">처음 걸린 지표</th><th class="w">걸러진 이유</th></tr></thead><tbody>'+a.slice(0,flim).map(([i,f])=>`<tr class="row" data-i="${i}"><td class="l">${CN[V.c[i]]}</td><td class="l">${nm(i)}</td><td>${nx(V.mc[i],2)}</td>${multi?`<td class="l">${GN[f.g]}</td>`:''}<td>${f.f.length?cnt(f.f,i):'<span class="y">통과</span>'}</td><td class="l">${f.f.length?lab(f.f[0]):'—'}</td><td class="w why">${reason(f.f,i)}</td></tr>`+(ropen===i?`<tr class="det"><td colspan="${multi?7:6}">${checklist(i)}</td></tr>`:'')).join('')+'</tbody></table></div>'+(a.length>flim?`<p style="margin:8px 0 0"><button class="lnk" data-fmore="1">200개 더 보기</button></p>`:''):'<p class="note">해당하는 종목이 없습니다.</p>';sizeDw($('gft'));pxMount($('gft'))}
 
 const cnt=(f,i)=>{const n=f.filter(k=>st(k,i)==='0').length,m=f.length-n;return (n||'')+(m?` <span class="note">${n?'+ ':''}자료 없음 ${m}</span>`:'')};
 const reason=(f,i)=>{if(!f.length)return '<span class="o">켜 둔 지표를 모두 통과</span>';const a=f.filter(k=>st(k,i)==='0'),b=f.filter(k=>st(k,i)!=='0');
@@ -455,7 +462,7 @@ function drawRes(){
   const a=base().filter(i=>fails(i).f.length===0);
   a.sort((x,y)=>{const p=V[rk][x],q=V[rk][y];if(p==null&&q==null)return 0;if(p==null||p==='')return 1;if(q==null||q==='')return -1;return (typeof p==='string'?p.localeCompare(q):p-q)*rd||(V.mc[y]??-1)-(V.mc[x]??-1)});
   const cell=(i,k)=>{const v=V[k][i];switch(k){case'c':return CN[v];case't':case'sec':return esc(v);case'n':return esc(v)+(V.v[i]?` <span class="tag ${V.v[i]==='탈락'?'bad':V.v[i]==='주의'?'warn':'ok'}">${esc(V.v[i])}</span>`:'');case'mc':return nx(v,2);case'per':return nx(v);case'rs':return nx(v,0);case'roe':return p0(v);case'B':case'O':case'L':case'P':return yn(v);default:return ps(v)}};
-  $('gout').innerHTML=`<div class="card"><h2>켜 둔 지표를 ${G.length>1?(mode==='and'?'고른 거장 모두에서 ':'한 명 이상에서 '):''}모두 통과한 기업 ${a.length.toLocaleString()}개</h2>`+(a.length?'<div class="wrap"><table><thead><tr>'+RH.map(c=>`<th data-rk="${c[0]}" class="${c[2]||''}">${c[1]}${rk===c[0]?(rd<0?' ▼':' ▲'):''}</th>`).join('')+'</tr></thead><tbody>'+a.slice(0,1000).map(i=>`<tr class="row" data-i="${i}">`+RH.map(c=>`<td class="${c[2]||''} ${c[0]==='n'?'nm':''} ${['g0','g1y','hi'].includes(c[0])?sg(V[c[0]][i]):''}">${cell(i,c[0])}</td>`).join('')+'</tr>'+(ropen===i?`<tr class="det"><td colspan="${RH.length}">${checklist(i)}</td></tr>`:'')).join('')+'</tbody></table></div>':'<p class="note">조건에 맞는 기업이 없습니다. 지표를 몇 개 끄거나 「걸러진 이유 종합」에서 지표 1개만 못 넘은 종목을 보세요.</p>')+'<p class="note" style="margin:8px 0 0">머리글을 누르면 정렬됩니다. 행을 누르면 지표별 근거가 펼쳐집니다. 버핏·오닐·린치·파브라이 열은 기본 지표를 모두 적용한 통과 판정입니다. 책 기준을 데이터에 적용한 분석이며 투자 권유가 아닙니다.</p></div>';pxMount($('gout'))}
+  $('gout').innerHTML=`<div class="card"><h2>켜 둔 지표를 ${G.length>1?(mode==='and'?'고른 거장 모두에서 ':'한 명 이상에서 '):''}모두 통과한 기업 ${a.length.toLocaleString()}개</h2>`+(a.length?'<div class="wrap"><table><thead><tr>'+RH.map(c=>`<th data-rk="${c[0]}" class="${c[2]||''}">${c[1]}${rk===c[0]?(rd<0?' ▼':' ▲'):''}</th>`).join('')+'</tr></thead><tbody>'+a.slice(0,1000).map(i=>`<tr class="row" data-i="${i}">`+RH.map(c=>`<td class="${c[2]||''} ${c[0]==='n'?'nm':''} ${['g0','g1y','hi'].includes(c[0])?sg(V[c[0]][i]):''}">${cell(i,c[0])}</td>`).join('')+'</tr>'+(ropen===i?`<tr class="det"><td colspan="${RH.length}">${checklist(i)}</td></tr>`:'')).join('')+'</tbody></table></div>':'<p class="note">조건에 맞는 기업이 없습니다. 지표를 몇 개 끄거나 「걸러진 이유 종합」에서 지표 1개만 못 넘은 종목을 보세요.</p>')+'<p class="note" style="margin:8px 0 0">머리글을 누르면 정렬됩니다. 행을 누르면 지표별 근거가 펼쳐집니다. 버핏·오닐·린치·파브라이 열은 기본 지표를 모두 적용한 통과 판정입니다. 책 기준을 데이터에 적용한 분석이며 투자 권유가 아닙니다.</p></div>';sizeDw($('gout'));pxMount($('gout'))}
 
 function draw(){const G=gs();$('gsum').textContent=G.length?G.map(g=>GN[g]+' 지표 '+u.order[g].filter(k=>on[k]).length+'개').join(' · ')+' · 공통 '+u.order.C.filter(k=>on[k]).length+'개 적용':'';(view==='step'?drawStep:view==='fail'?drawFail:drawRes)()}
 const S4=$('s4');
