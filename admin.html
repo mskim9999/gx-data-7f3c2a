@@ -83,6 +83,43 @@ td.w,th.w{white-space:normal;text-align:left;min-width:260px}
 .pxc text{font:11px "Pretendard","Malgun Gothic",sans-serif;fill:var(--sub);font-variant-numeric:tabular-nums}
 .sp{vertical-align:middle}
 .why b{font-weight:600}.why .f{color:var(--bad)}.why .u{color:var(--warn)}.why .o{color:var(--ok)}
+
+/* 종목 펼침: 탭 + 기업 개요(조사) 패널 */
+.ixt{display:flex;gap:0;border-bottom:1px solid var(--line);margin:0 0 14px;overflow-x:auto}
+.ixt button,.rst button{border:0;background:none;font:inherit;color:var(--sub);cursor:pointer;white-space:nowrap}
+.ixt button{font-size:14px;font-weight:600;padding:9px 16px 8px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.ixt button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.ixt button:hover{color:var(--ink)}
+.rsx{background:var(--card);border:1px solid var(--line);border-radius:6px}
+.rsx .hd{padding:14px 16px 12px;border-bottom:1px solid var(--line)}
+.rsx .hd h3{margin:0;font-size:18px;line-height:1.35}
+.rsx .hd .mt{color:var(--sub);font-size:12px;margin-top:4px;line-height:1.5}
+.rsx .sm{padding:12px 16px;font-size:13.5px;line-height:1.7;border-bottom:1px solid var(--line)}
+.rsx .sm p{margin:0 0 6px}
+.kd{margin:0;padding:2px 16px 6px;border-bottom:1px solid var(--line)}
+.kd div{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:8px 0;border-bottom:1px dotted var(--line);font-size:13px;align-items:baseline}
+.kd div:last-child{border-bottom:0}
+.kd dt{color:var(--sub);font-weight:600}.kd dd{margin:0;line-height:1.6}
+@media(max-width:600px){.kd div{grid-template-columns:1fr;gap:2px}}
+.cov{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--sub)}
+.cov span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--line)}
+.cov .c1::before{background:var(--ok)}.cov .c2::before{background:var(--warn)}.cov .c3::before{background:var(--bad)}
+.rst{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 8px;background:var(--head)}
+.rst button{font-size:13px;padding:9px 12px 8px;border-bottom:2px solid transparent}
+.rst button.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:700;background:var(--card)}
+.rsb{padding:12px 16px 16px;font-size:13px;line-height:1.65;overflow-x:auto}
+.rsb h3,.rsb h4{font-size:13.5px;margin:14px 0 6px}
+.rsb p{margin:6px 0}.rsb ul{margin:6px 0;padding-left:18px}
+.rsb table{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:12.5px}
+.rsb th{background:var(--head);color:var(--sub);font-weight:600;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);position:static;cursor:default;white-space:normal}
+.rsb td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:normal}
+.rsb tr:nth-child(even) td{background:var(--bg)}
+.rsb a{color:var(--acc);word-break:break-all}
+.cf{display:inline-block;font-size:11px;font-weight:700;line-height:1.5;padding:0 6px;border-radius:3px;margin:0 1px;white-space:nowrap;vertical-align:1px}
+.cf.k1{background:var(--okbg);color:var(--ok)}.cf.k2{background:var(--acc2);color:var(--acc)}.cf.k3{background:#efe8fb;color:#6b3fb5}
+.cf.k4{background:var(--warnbg);color:var(--warn)}.cf.k5{background:var(--head);color:var(--sub)}
+@media(prefers-color-scheme:dark){.cf.k3{background:#2c2240;color:#c3a6f2}}
+.rsx .ft{padding:8px 16px;font-size:11.5px;color:var(--sub);border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -190,7 +227,7 @@ let sk='n3',sd=-1,open=null,pxMount=()=>{},gDetail=null;const pxDiv=(c,t)=>D.px&
 document.querySelector('#tb thead').innerHTML='<tr>'+H.map(h=>`<th data-k="${h[0]}" class="${h[2]||''}">${h[1]}</th>`).join('')+'</tr>';
 const secs=[...new Set(R.map(r=>r.sec).filter(Boolean))].sort();document.getElementById('fs').innerHTML+=secs.map(s=>`<option>${esc(s)}</option>`).join('');
 const cell=(r,k)=>{const v=r[k];switch(k){case'c':return CN[v];case't':case'sec':return esc(v);case'n':return esc(v)+(r.v?` <span class="tag ${r.v==='탈락'?'bad':r.v==='주의'?'warn':'ok'}">${esc(r.v)}</span>`:'')+(r.pin?' <span class="tag bad">주가 묶임</span>':'');case'mc':return num(v,2);case'B':case'L':case'P':case'O':return yn(v);case'per':case'fper':return num(v);case'na':case'rs':return num(v,0);default:return pct(v)}};
-function detail(r){
+function detailCore(r){
   const gd=gDetail&&gDetail(r);
   const grp=(k,t,pass)=>`<div><h4>${t} ${pass?'<span class="tag ok">통과</span>':'<span class="tag bad">탈락</span>'}</h4><ul>${D.flags[k].map((l,i)=>`<li class="${r['f'+k][i]==='1'?'p':''}">${l}</li>`).join('')}</ul></div>`;
   const notes=[];
@@ -203,7 +240,7 @@ function detail(r){
   if(r.fs!=null&&r.fs<1)notes.push(`내재가치 계산에서 현금흐름을 순이익 수준으로 낮췄습니다(원래의 ${(r.fs*100).toFixed(0)}%).`);
   if(r.pr!=null&&r.pr<0.95)notes.push(`모회사 귀속 비율 ${(r.pr*100).toFixed(0)}%를 순현금에 적용했습니다.`);
   if(r.cyc)notes.push('경기순환 업종으로 분류했습니다.');
-  return (gd?gd+`<p class="note" style="margin:10px 0 0">업종(세)`:`<div class="dg">${grp('B','버핏',r.B)}${grp('L','린치',r.L)}${grp('P','파브라이',r.P)}${grp('O','오닐',r.O)}</div><p class="note" style="margin:10px 0 0">세부 항목은 1차 판정 기준입니다. 통과 여부는 예상 이익·최근 분기·보정 규칙을 반영한 최종 판정입니다. 업종(세)`)+`: ${esc(r.ind)||'—'} · PBR ${num(r.pbr,2)} · 예상 PER÷예상 성장률 ${num(r.peg,2)}</p>${notes.length?'<ul style="margin:8px 0 0;padding-left:18px">'+notes.map(n=>`<li>${n}</li>`).join('')+'</ul>':''}${pxDiv(r.c,r.t)}`;
+  return (gd?gd+`<p class="note" style="margin:10px 0 0">업종(세)`:`<div class="dg">${grp('B','버핏',r.B)}${grp('L','린치',r.L)}${grp('P','파브라이',r.P)}${grp('O','오닐',r.O)}</div><p class="note" style="margin:10px 0 0">세부 항목은 1차 판정 기준입니다. 통과 여부는 예상 이익·최근 분기·보정 규칙을 반영한 최종 판정입니다. 업종(세)`)+`: ${esc(r.ind)||'—'} · PBR ${num(r.pbr,2)} · 예상 PER÷예상 성장률 ${num(r.peg,2)}</p>${notes.length?'<ul style="margin:8px 0 0;padding-left:18px">'+notes.map(n=>`<li>${n}</li>`).join('')+'</ul>':''}`;
 }
 function draw(){
   const g=id=>document.getElementById(id),q=g('q').value.trim().toLowerCase(),c=g('fc').value,s=g('fs').value,n=+g('fn').value;
@@ -217,6 +254,42 @@ function draw(){
 document.querySelector('#tb thead').onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(sk===k)sd=-sd;else{sk=k;sd=['c','t','n','sec'].includes(k)?1:-1}draw()};
 document.querySelector('#tb tbody').onclick=e=>{const tr=e.target.closest('tr.row');if(!tr)return;open=open===tr.dataset.id?null:tr.dataset.id;draw()};
 ['fc','fs','fn','cB','cL','cP','cO','cM'].forEach(i=>document.getElementById(i).onchange=draw);document.getElementById('q').oninput=draw;draw();
+
+// 종목 펼침: 기업 개요(제품·수요자·점유율 조사) / 거장 판정 근거 / 주가 추이 탭
+let dTab='rs',rsTab='prod';
+const RSEC=[['prod','제품·서비스'],['dem','수요자'],['share','시장 점유율'],['chg','점유율 변화'],['out','전망'],['risk','수요 요인·위험'],['src','출처'],['fill','조사 범위']];
+function cfBadge(h){return h.replace(/\[(공시[^\[\]<]{0,24}|회사 주장[^\[\]<]{0,16}|제3자[^\[\]<]{0,16}|추정[^\[\]<]{0,16}|확인 불가[^\[\]<]{0,16}|원문 미열람|검색 요약[^\[\]<]{0,10})\]/g,(m,x)=>{const k=x.startsWith('공시')?'k1':x.startsWith('회사')?'k2':x.startsWith('제3자')?'k3':x.startsWith('추정')?'k4':'k5';return `<span class="cf ${k}">${x}</span>`})}
+function rsBody(o,k){const t=o&&o[k];return t?cfBadge(md(t)):'<p class="note">이 항목은 조사 문서에 따로 적혀 있지 않습니다.</p>'}
+function rsPanel(r){
+  const o=D.rs&&D.rs[r.c+'|'+r.t];
+  if(!o)return '<div class="rsx"><div class="sm"><p class="note" style="margin:0">이 종목은 제품·수요자·점유율 조사 대상이 아닙니다. 조사는 시가총액 1,000억 원 이상이고 예상 이익이 있으면서 거장 기준을 하나 이상 통과한 173개 종목만 했습니다.</p></div></div>';
+  const name=(o.title||r.n).split(' — ')[0];
+  const kd=[['주요 제품',o.k_제품],['수요자',o.k_수요자],['시장 점유율',o.k_점유율],['점유율 변화',o.k_변화],['전망',o.k_전망]].filter(x=>x[1]);
+  const fl=(o.k_채움||'').split(',').map(x=>x.split('=').map(y=>y.trim())).filter(x=>x.length===2);
+  const FL={제품:'제품',수요자:'수요자',점유율:'점유율',변화:'변화',전망:'전망',요인:'요인'};
+  return `<div class="rsx"><div class="hd"><h3>${esc(name)}</h3><div class="mt">${inl(o.meta||'')}</div></div>`+
+    (o.sum?`<div class="sm">${cfBadge(md(o.sum))}</div>`:'')+
+    (kd.length?`<div class="rst" style="background:none;padding:8px 16px 0;border:0"><b style="font-size:13px">핵심 정보</b></div><dl class="kd">${kd.map(x=>`<div><dt>${x[0]}</dt><dd>${cfBadge(esc(x[1]))}</dd></div>`).join('')}</dl>`:'')+
+    (fl.length?`<div class="cov"><b style="color:var(--ink);font-weight:600">자료 채움</b>${fl.map(x=>`<span class="${x[1]==='채움'?'c1':x[1]==='부분'?'c2':'c3'}">${esc(FL[x[0]]||x[0])} ${esc(x[1])}</span>`).join('')}</div>`:'')+
+    `<div class="rst">${RSEC.map(s=>`<button data-rs="${s[0]}" class="${s[0]===rsTab?'on':''}">${s[1]}</button>`).join('')}</div><div class="rsb">${rsBody(o,rsTab)}</div>`+
+    `<div class="ft">공개 자료로 조사한 결과입니다. 확인 수준: <span class="cf k1">공시</span><span class="cf k2">회사 주장</span><span class="cf k3">제3자</span><span class="cf k4">추정</span><span class="cf k5">확인 불가</span>. 투자 권유가 아닙니다.</div></div>`}
+function detail(r){
+  const has=!!(D.rs&&D.rs[r.c+'|'+r.t]),hasPx=!!(D.px&&D.px.s[r.c+'|'+r.t]);
+  let t=dTab;if(t==='rs'&&!has)t='gd';if(t==='px'&&!hasPx)t='gd';
+  const T=[['rs','기업 개요'+(has?'':' (조사 없음)')],['gd','거장 판정 근거']].concat(hasPx?[['px','주가 추이']]:[]);
+  return `<div class="ixt">${T.map(x=>`<button data-dt="${x[0]}" class="${x[0]===t?'on':''}">${x[1]}</button>`).join('')}</div>`+
+    `<div class="dtp" data-p="rs" ${t==='rs'?'':'hidden'}>${rsPanel(r)}</div>`+
+    `<div class="dtp" data-p="gd" ${t==='gd'?'':'hidden'}>${detailCore(r)}</div>`+
+    (hasPx?`<div class="dtp" data-p="px" ${t==='px'?'':'hidden'}><div class="${t==='px'?'pxc':'pxl'}" data-key="${r.c}|${esc(r.t)}"></div></div>`:'')}
+document.getElementById('tb').addEventListener('click',e=>{
+  let b=e.target.closest('.ixt button');
+  if(b){const w=b.closest('td');dTab=b.dataset.dt;w.querySelectorAll('.ixt button').forEach(x=>x.classList.toggle('on',x===b));
+    w.querySelectorAll('.dtp').forEach(p=>p.hidden=p.dataset.p!==dTab);
+    const l=w.querySelector('.dtp[data-p="px"] .pxl');if(dTab==='px'&&l){l.className='pxc';pxMount(w)}return}
+  b=e.target.closest('.rst button');
+  if(b){const x=b.closest('.rsx'),tr=b.closest('tr.det').previousElementSibling;rsTab=b.dataset.rs;
+    x.querySelectorAll('.rst button').forEach(y=>y.classList.toggle('on',y===b));
+    const R0=R.find(q=>q.c+'|'+q.t===tr.dataset.id);x.querySelector('.rsb').innerHTML=rsBody(D.rs[R0.c+'|'+R0.t],rsTab)}});
 
 // 문서(간단한 마크다운 표시)
 function inl(s){return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>').replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')}
