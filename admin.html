@@ -99,7 +99,24 @@ td.w,th.w{white-space:normal;text-align:left;min-width:260px}
 .kd{margin:0;padding:2px 16px 6px;border-bottom:1px solid var(--line)}
 .kd div{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:8px 0;border-bottom:1px dotted var(--line);font-size:13px;align-items:baseline}
 .kd div:last-child{border-bottom:0}
-.kd dt{color:var(--sub);font-weight:600}.kd dd{margin:0;line-height:1.6}
+.kd dt{color:var(--sub);font-weight:600}
+/* 질문 창 */
+#askB{position:fixed;right:18px;bottom:18px;z-index:50;border:0;border-radius:24px;background:var(--acc);color:#fff;font:inherit;font-weight:700;padding:11px 18px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer}
+#askP{position:fixed;right:18px;bottom:70px;z-index:51;width:min(440px,calc(100vw - 24px));height:min(620px,calc(100vh - 100px));display:flex;flex-direction:column;background:var(--bg,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);overflow:hidden}
+#askP[hidden]{display:none}
+#askP .ah{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+#askP .ah b{flex:1}#askP .ah button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--sub)}
+#askP .ac{font-size:12px;color:var(--sub);padding:6px 14px;border-bottom:1px solid var(--line);background:rgba(127,127,127,.06)}
+#askL{flex:1;overflow:auto;padding:10px 14px;font-size:13.5px;line-height:1.65}
+#askL .q{margin:10px 0 4px;font-weight:700}#askL .a{padding:8px 10px;border-radius:8px;background:rgba(127,127,127,.07)}
+#askL .a table{font-size:12px}#askL .m{font-size:11px;color:var(--sub);margin-top:4px}
+#askL .ex button{display:block;margin:6px 0;border:1px solid var(--line);background:none;border-radius:8px;padding:6px 10px;font:inherit;font-size:12.5px;text-align:left;cursor:pointer;color:inherit;width:100%}
+#askF{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
+#askF textarea{flex:1;resize:none;height:54px;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}
+#askF button{border:0;border-radius:8px;background:var(--acc);color:#fff;font:inherit;font-weight:700;padding:0 14px;cursor:pointer}
+
+.pxtop{margin:0 0 10px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card,#fff)}
+.crc{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:10px;margin-right:4px}.crc.cg{background:#e3f4ea;color:#17663a}.crc.cr{background:#fde8e8;color:#a32020}.crc.cm{background:#fff3dc;color:#8a5a00}.crc.cn{background:#eef0f3;color:#555}.kd dd{margin:0;line-height:1.6}
 @media(max-width:600px){.kd div{grid-template-columns:1fr;gap:2px}}
 .cov{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--sub)}
 .cov span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--line)}
@@ -257,8 +274,9 @@ document.querySelector('#tb tbody').onclick=e=>{const tr=e.target.closest('tr.ro
 
 // 종목 펼침: 기업 개요(제품·수요자·점유율 조사) / 거장 판정 근거 / 주가 추이 탭
 let dTab='rs',rsTab='prod';
-const RSEC=[['prod','제품·서비스'],['dem','수요자'],['share','시장 점유율'],['chg','점유율 변화'],['out','전망'],['risk','수요 요인·위험'],['src','출처'],['fill','조사 범위']];
+const RSEC=[['prod','제품·서비스'],['dem','수요자'],['share','시장 점유율'],['chg','점유율 변화'],['out','전망'],['risk','수요 요인·위험'],['cri','위기 대응(기후·AI)'],['src','출처'],['fill','조사 범위']];
 function cfBadge(h){return h.replace(/\[(공시[^\[\]<]{0,24}|회사 주장[^\[\]<]{0,16}|제3자[^\[\]<]{0,16}|추정[^\[\]<]{0,16}|확인 불가[^\[\]<]{0,16}|원문 미열람|검색 요약[^\[\]<]{0,10})\]/g,(m,x)=>{const k=x.startsWith('공시')?'k1':x.startsWith('회사')?'k2':x.startsWith('제3자')?'k3':x.startsWith('추정')?'k4':'k5';return `<span class="cf ${k}">${x}</span>`})}
+function crChip(v){if(!v)return '';const i=v.indexOf(' — '),j=i<0?v.indexOf(' - '):i,h=j<0?v:v.slice(0,j),t=j<0?'':v.slice(j+3).trim();const k=/함께/.test(h)?'cm':/미미|없음/.test(h)?'cn':/기회/.test(h)?'cg':/위기/.test(h)?'cr':'cn';return `<span class="crc ${k}">${esc(h.trim())}</span> ${cfBadge(esc(t))}`}
 function rsBody(o,k){const t=o&&o[k];return t?cfBadge(md(t)):'<p class="note">이 항목은 조사 문서에 따로 적혀 있지 않습니다.</p>'}
 function rsPanel(r){
   const o=D.rs&&D.rs[r.c+'|'+r.t];
@@ -270,18 +288,19 @@ function rsPanel(r){
   return `<div class="rsx" data-key="${r.c}|${esc(r.t)}"><div class="hd"><h3>${esc(name)}</h3><div class="mt">${inl(o.meta||'')}</div></div>`+
     (o.sum?`<div class="sm">${cfBadge(md(o.sum))}</div>`:'')+
     (kd.length?`<div class="rst" style="background:none;padding:8px 16px 0;border:0"><b style="font-size:13px">핵심 정보</b></div><dl class="kd">${kd.map(x=>`<div><dt>${x[0]}</dt><dd>${cfBadge(esc(x[1]))}</dd></div>`).join('')}</dl>`:'')+
+    ((o.c_cl||o.c_ai)?`<div class="rst" style="background:none;padding:8px 16px 0;border:0"><b style="font-size:13px">위기 대응</b></div><dl class="kd">${[['기후위기',o.c_cl],['AI 기술 발전',o.c_ai]].filter(x=>x[1]).map(x=>`<div><dt>${x[0]}</dt><dd>${crChip(x[1])}</dd></div>`).join('')}</dl>`:'')+
     (fl.length?`<div class="cov"><b style="color:var(--ink);font-weight:600">자료 채움</b>${fl.map(x=>`<span class="${x[1]==='채움'?'c1':x[1]==='부분'?'c2':'c3'}">${esc(FL[x[0]]||x[0])} ${esc(x[1])}</span>`).join('')}</div>`:'')+
     `<div class="rst">${RSEC.map(s=>`<button data-rs="${s[0]}" class="${s[0]===rsTab?'on':''}">${s[1]}</button>`).join('')}</div><div class="rsb">${rsBody(o,rsTab)}</div>`+
     `<div class="ft">공개 자료로 조사한 결과입니다. 확인 수준: <span class="cf k1">공시</span><span class="cf k2">회사 주장</span><span class="cf k3">제3자</span><span class="cf k4">추정</span><span class="cf k5">확인 불가</span>. 투자 권유가 아닙니다.</div></div>`}
-function detailTabs(r,gdHtml,gdLabel){
-  const has=!!(D.rs&&D.rs[r.c+'|'+r.t]),hasPx=!!(D.px&&D.px.s[r.c+'|'+r.t]);
+function detailTabs(r,gdHtml,gdLabel,pxTop){
+  const has=!!(D.rs&&D.rs[r.c+'|'+r.t]),pxOk=!!(D.px&&D.px.s[r.c+'|'+r.t]),hasPx=pxOk&&!pxTop;
   let t=dTab;if(t==='rs'&&!has)t='gd';if(t==='px'&&!hasPx)t='gd';
   const T=[['rs','기업 개요'+(has?'':' (조사 없음)')],['gd',gdLabel||'거장 판정 근거']].concat(hasPx?[['px','주가 추이']]:[]);
-  return `<div class="ixt">${T.map(x=>`<button data-dt="${x[0]}" class="${x[0]===t?'on':''}">${x[1]}</button>`).join('')}</div>`+
+  return (pxTop&&pxOk?`<div class="pxtop"><div class="pxc" data-key="${r.c}|${esc(r.t)}"></div></div>`:'')+`<div class="ixt">${T.map(x=>`<button data-dt="${x[0]}" class="${x[0]===t?'on':''}">${x[1]}</button>`).join('')}</div>`+
     `<div class="dtp" data-p="rs" ${t==='rs'?'':'hidden'}>${rsPanel(r)}</div>`+
     `<div class="dtp" data-p="gd" ${t==='gd'?'':'hidden'}>${gdHtml}</div>`+
     (hasPx?`<div class="dtp" data-p="px" ${t==='px'?'':'hidden'}><div class="${t==='px'?'pxc':'pxl'}" data-key="${r.c}|${esc(r.t)}"></div></div>`:'')}
-function detail(r){return detailTabs(r,detailCore(r))}
+function detail(r){return detailTabs(r,detailCore(r),'',true)}
 function detTabClick(e){
   let b=e.target.closest('.ixt button');
   if(b){const w=b.closest('td');dTab=b.dataset.dt;w.querySelectorAll('.ixt button').forEach(x=>x.classList.toggle('on',x===b));
@@ -334,7 +353,7 @@ b2:{p:'2',n:'재무 안정',r:'부채비율이 업종 중앙값의 80% 이하 �
 b3:{p:'3',n:'이익률',r:'5년 평균 순이익률이 업종 중앙값의 1.2배 이상 또는 20% 이상',s:'책',val:i=>V.npm[i],why:i=>`평균 순이익률 ${p0(V.npm[i])}, 업종 중앙값 ${p0(V.npmm[i])}`},
 b4c:{p:'4',n:'이익이 현금으로',r:'5년 FCF 합이 순이익 합의 70% 이상이고 5년 내내 흑자(금융업은 흑자만)',s:'책',val:i=>V.fni[i],why:i=>(V.fin[i]?'':`5년 FCF÷순이익 ${nx(V.fni[i],2)}배, `)+`흑자 ${nx(V.nip[i],0)}/${nx(V.nin[i],0)}년`},
 b4g:{p:'4',n:'이익 성장',r:'5년 연평균 순이익 증가율이 0보다 큼',s:'책',val:i=>V.nig[i],why:i=>`순이익 연평균 ${ps(V.nig[i],1)}`},
-b5:{p:'5',n:'가격(안전마진)',r:'안전마진 25% 이상(FCF 할인 낙관안 또는 순자산 복리법)',s:'책',val:i=>mx(V.moso[i],V.mosb[i]),why:i=>`안전마진: FCF 할인 ${ps(V.moso[i])}, 순자산 복리 ${ps(V.mosb[i])}`},
+b5:{p:'5',n:'가격(안전마진)',r:'안전마진 25% 이상(FCF 할인 낙관안 또는 순자산 복리법. 금융업은 순자산 복리법만)',s:'책',val:i=>V.fin[i]?V.mosb[i]:mx(V.moso[i],V.mosb[i]),why:i=>V.fin[i]?`금융업이라 순자산 복리법만 봅니다: 순자산 복리 ${ps(V.mosb[i])} (FCF 할인 ${ps(V.moso[i])}은 판정에 쓰지 않음)`:`안전마진: FCF 할인 ${ps(V.moso[i])}, 순자산 복리 ${ps(V.mosb[i])}`},
 bt:{p:'보정',n:'이익 추세 유지',r:'예상 이익이나 최근 분기 이익이 꺾이지 않음',s:'보정',e:1,val:i=>V.g0[i],why:(i,ok)=>(ok?'꺾이지 않음':'꺾이는 추세')+` (올해 예상 EPS ${ps(V.g0[i])}, 최근 분기 순이익 ${ps(V.qd[i])})`},
 br:{p:'보정',n:'ROE 한 해 급증 아님',r:'가장 높은 해를 빼도 평균 ROE 15% 이상',s:'보정',e:1,val:i=>V.roex[i],why:(i,ok)=>ok?'한 해 급증 없음 또는 빼도 15% 이상':`높은 해를 뺀 평균 ROE ${p0(V.roex[i])}`},
 
@@ -401,6 +420,10 @@ const HEAD=['c_mc','c_clean'],TAIL=['c_est','c_excl'];
 const sel={B:1,O:0,L:0,P:0},on=Object.assign({},u.on);let mode='and',view='step',ctry='',open=null,fq='',fn='f',flim=200,rk='mc',rd=-1,ropen=null;
 const $=id=>document.getElementById(id),gs=()=>GO.filter(g=>sel[g]);
 const seq=g=>[...HEAD,...u.order[g],...TAIL].filter(k=>on[k]);
+// 질문 창: 종목의 지표 판정을 글로 넘긴다(화면과 같은 계산)
+window.askIdx=i=>V.c[i]+'|'+V.t[i];
+window.askChecklist=key=>{const [c,t]=key.split('|');const i=V.c.findIndex((x,j)=>x===c&&String(V.t[j])===t);if(i<0)return '';
+  return Object.keys(u.order).map(g=>GN[g]+(V[g]!=null&&g!=='C'?(V[g][i]?' — 기본 지표 모두 통과':' — 기본 지표 중 못 넘은 것 있음'):'')+'\n'+u.order[g].map(k=>{const s=st(k,i);return `- ${I[k].n} [기준: ${I[k].r}] → ${s==='1'?'통과':s==='0'?'못 넘음':'판정 불가'}: ${why(k,i)}${on[k]?'':' (기본 꺼짐)'}`}).join('\n')).join('\n')};
 const base=()=>{const a=[];for(let i=0;i<N;i++)if(!ctry||V.c[i]===ctry)a.push(i);return a};
 const nm=i=>`${esc(V.n[i])} <span class="note">${esc(V.t[i])}</span>`+(V.v[i]?` <span class="tag ${V.v[i]==='탈락'?'bad':V.v[i]==='주의'?'warn':'ok'}">${esc(V.v[i])}</span>`:'');
 const lab=k=>(pos[k][0]==='C'?'':GN[pos[k][0]]+' ')+I[k].n;
@@ -546,6 +569,45 @@ $('xnote').textContent='행을 누르면 기간별 주가 차트가 펼쳐집니
 // 탭을 처음 열 때 그린다(숨겨진 상태에서는 폭을 잴 수 없다)
 let first=true;document.getElementById('nb5').addEventListener('click',()=>{if(first){first=false;xdraw()}});
 })()}
+
+// ── 질문 창: 이 PC의 질문 서버(127.0.0.1:8767)에 묻는다. 키는 서버에만 있다.
+(()=>{
+const SRV='http://127.0.0.1:8767',TN={s1:'요약',s2:'종목 표',s3:'문서',s4:'거장별 지표',s5:'주가 추이'};
+const last={};let hist=[],busy=false;
+document.body.insertAdjacentHTML('beforeend',`<button id="askB" title="이 화면의 수치·문장에 대해 묻기">질문하기</button>
+<div id="askP" hidden><div class="ah"><b>이 화면에 대해 질문하기</b><button id="askX" title="닫기">×</button></div><div class="ac" id="askC"></div>
+<div id="askL"></div><div id="askF"><textarea id="askQ" placeholder="예: 이 종목의 ROE는 어떻게 계산됐나요?"></textarea><button id="askS">보내기</button></div></div>`);
+const $q=id=>document.getElementById(id);
+const sec=()=>document.querySelector('section.on')?.id||'s1';
+document.addEventListener('click',e=>{const tr=e.target.closest('tr.row');if(!tr)return;const s=tr.closest('section')?.id;if(!s)return;
+  const k=tr.dataset.id||(tr.dataset.i!=null&&window.askIdx?window.askIdx(+tr.dataset.i):null);if(k)last[s]=k;setTimeout(ctxLine,0)},true);
+const nameOf=k=>{const r=(typeof R!=='undefined'?R:[]).find(x=>x.c+'|'+x.t===k);return r?`${r.n} (${r.t})`:k};
+function cur(){const s=sec(),k=(s==='s2'||s==='s4'||s==='s5')?last[s]:null;
+  const det=k&&document.querySelector('#'+s+' tr.det');const doc=s==='s3'?document.querySelector('#dl button.on')?.textContent:null;
+  return {s,k,doc,det}}
+function ctxLine(){const c=cur();$q('askC').textContent='지금 보는 곳: '+TN[c.s]+(c.k?' · '+nameOf(c.k):c.s==='s3'&&c.doc?' · '+c.doc:'')+(c.k||c.s==='s1'||c.s==='s3'?'':' · 종목 행을 누르면 그 종목에 대해 물을 수 있습니다')}
+const EX={s1:['네 기준을 모두 통과한 종목이 없는 이유는 무엇인가요?','오닐의 시장 조건이 충족되지 않는다는 말은 무슨 뜻인가요?'],
+  s2:['이 종목이 통과한 기준과 못 넘은 기준을 정리해 주세요.','ROE는 어떤 공시 숫자로 계산됐나요?','기후·AI 판정의 근거는 무엇인가요?'],
+  s4:['이 종목이 걸러진 이유를 쉽게 설명해 주세요.','이 지표의 기준값은 책의 어느 내용에서 왔나요?'],
+  s5:['최근 1년 주가 흐름을 설명해 주세요.'],s3:['이 문서의 핵심을 세 문장으로 요약해 주세요.']};
+function empty(){const c=cur();$q('askL').innerHTML=`<p class="note" style="margin:4px 0">이 화면을 만든 자료(재무 원장·계산표·판정 규칙·조사 문서)를 근거로 답합니다. 근거에 없는 내용은 없다고 답합니다. 이 PC에서 질문 서버가 켜져 있어야 합니다.</p><div class="ex">${(EX[c.s]||[]).map(x=>`<button>${x}</button>`).join('')}</div>`}
+$q('askB').onclick=()=>{const p=$q('askP');p.hidden=!p.hidden;if(!p.hidden){ctxLine();if(!hist.length)empty();$q('askQ').focus()}};
+$q('askX').onclick=()=>$q('askP').hidden=true;
+$q('askL').addEventListener('click',e=>{const b=e.target.closest('.ex button');if(b){$q('askQ').value=b.textContent;send()}});
+$q('askQ').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
+$q('askS').onclick=send;
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{hist=[];if(!$q('askP').hidden){ctxLine();empty()}}));
+async function send(){const q=$q('askQ').value.trim();if(!q||busy)return;busy=true;$q('askQ').value='';
+  const c=cur(),L=$q('askL');if(!hist.length)L.innerHTML='';
+  L.insertAdjacentHTML('beforeend',`<div class="q">${esc(q)}</div><div class="a"><span class="note">근거를 모아 묻는 중입니다…</span></div>`);const box=L.lastElementChild;L.scrollTop=L.scrollHeight;
+  const vis=(c.det||document.getElementById(c.s)).innerText.slice(0,6000);
+  const body={q,tab:c.s,key:c.k||'',doc:c.doc||'',visible:vis,checklist:c.k&&window.askChecklist?window.askChecklist(c.k):'',history:hist.slice(-3)};
+  try{const r=await fetch(SRV+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();
+    if(!r.ok)throw new Error(j.error||r.status);
+    box.innerHTML=cfBadge(md(j.a))+`<div class="m">넘긴 자료: ${esc(j.sources.join(', '))} · ${esc(j.model)} · ${(j.ms/1000).toFixed(1)}초${j.tokens?' · '+j.tokens.toLocaleString()+' 토큰':''}</div>`;hist.push({q,a:j.a})}
+  catch(err){box.innerHTML=`<span class="neg">답을 받지 못했습니다.</span> ${String(err).includes('Failed to fetch')?'이 PC에서 질문 서버가 꺼져 있거나, 이 PC가 아닌 곳에서 열었습니다. 질문 서버는 회사 PC에서만 켤 수 있습니다.':esc(String(err.message||err))}`}
+  busy=false;L.scrollTop=L.scrollHeight}
+})();
 }
 
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
