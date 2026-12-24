@@ -1,4 +1,4 @@
-"""data.json, etf.json을 DB 적재용 CSV로 바꾼다.
+"""data.json, etf.json, sector_map.json을 DB 적재용 CSV로 바꾼다.
 
 가치 지표와 정렬·필터 값은 index.html의 계산식을 그대로 옮겼다(화면과 DB 결과가 같도록).
 쓰는 법: python db/build_rows.py <저장소 폴더> <출력 폴더>
@@ -30,9 +30,14 @@ def gt(v, x):  # JS의 v > x: null/undefined면 거짓
     return v is not None and v > x
 
 
-def fix(r):
-    """index.html이 불러온 뒤 하는 보정과 같다."""
+def fix(r, sm):
+    """index.html이 불러온 뒤 하는 보정과 같다. sm은 sector_map.json(업종(대) 대응표)."""
     r = dict(r)
+    i = sm['ov'].get(f"{r['c']}|{r['t']}")
+    if i is None and r.get('ind'):
+        i = sm['map'].get(f"{r['c']}|{r['ind']}")
+    if i is not None:
+        r['sec'] = sm['sectors'][i]
     if r['c'] + '|' + str(r['t']) in PRICE_BAD:
         for k in ('mc', 'mcl', 'p', 'pd'):
             r.pop(k, None)
@@ -79,7 +84,7 @@ def metrics(r):
     p = num(r.get('p'))
     a_cfo = r.get('a_cfo') if isinstance(r.get('a_cfo'), list) else None
     return {
-        'id': f"{r['c']}:{r['b']}:{r['t']}", 'c': r['c'], 'b': r['b'], 't': str(r['t']), 'n': r.get('n'), 'ind': r.get('ind') or None,
+        'id': f"{r['c']}:{r['b']}:{r['t']}", 'c': r['c'], 'b': r['b'], 't': str(r['t']), 'n': r.get('n'), 'sec': r.get('sec'), 'ind': r.get('ind') or None,
         'cur': cur, 'ord': ORD.get(r['c']), 'mc': mc, 'p': p, 'pd': r.get('pd'), 'fy_last': last(r.get('fy')), 'ny': int(num(r.get('ny'))) if num(r.get('ny')) is not None else None,
         'has_mc': mc is not None, 'has_fy': bool(r.get('fy')), 'has_tt': bool(tt), 'has_cfo': cfo is not None,
         'has_assets': assets is not None, 'has_debt': debt is not None, 'q': q, 'pxerr': bool(r.get('pxerr')),
@@ -119,7 +124,8 @@ def cell(v):
 def main(src, out):
     os.makedirs(out, exist_ok=True)
     d = json.load(open(os.path.join(src, 'data.json'), encoding='utf-8'))
-    rows = [metrics(fix(r)) for r in d['rows']]
+    sm = json.load(open(os.path.join(src, 'sector_map.json'), encoding='utf-8'))
+    rows = [dict(metrics(fix(r, sm)), seq=i) for i, r in enumerate(d['rows'])]
     cols = list(rows[0].keys())
     with open(os.path.join(out, 'companies.csv'), 'w', encoding='utf-8', newline='') as f:
         w = csv.writer(f)
@@ -128,6 +134,7 @@ def main(src, out):
             w.writerow([cell(r[k]) for k in cols])
     meta = {k: v for k, v in d.items() if k != 'rows'}
     meta['n_rows'] = len(rows)
+    meta['sectors'] = sm['sectors']
     e = json.load(open(os.path.join(src, 'etf.json'), encoding='utf-8'))
     with open(os.path.join(out, 'etfs.csv'), 'w', encoding='utf-8', newline='') as f:
         w = csv.writer(f)

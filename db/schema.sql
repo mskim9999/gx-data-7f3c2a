@@ -5,8 +5,12 @@
 -- 1) 상장사: 한 줄 = 한 종목. r은 data.json의 원래 행(화면 표시용), 나머지는 거르고 정렬할 계산값.
 create table if not exists public.companies (
   id text primary key,            -- 국가:시장:티커
-  c text not null, b text not null, t text not null, n text, ind text, cur text,
+  c text not null, b text not null, t text not null,
+  n text collate "ko-x-icu",      -- 글자 열은 화면과 같은 한국어 순서로 정렬한다
+  sec text collate "ko-x-icu",    -- 업종(대): sector_map.json의 공통 대분류
+  ind text collate "ko-x-icu", cur text,
   ord smallint,                   -- 국가 정렬 순서(US 0, JP 1, KR 2, CN 3)
+  seq integer,                    -- data.json의 줄 순서(값이 같을 때 화면과 같은 순서로 보이게)
   mc double precision,            -- 시가총액(원화, 백만 원)
   p double precision, pd text, fy_last text, ny integer,
   has_mc boolean, has_fy boolean, has_tt boolean, has_cfo boolean, has_assets boolean, has_debt boolean,
@@ -36,6 +40,7 @@ create table if not exists public.companies (
 create index if not exists companies_c_b on public.companies (c, b);
 create index if not exists companies_mc on public.companies (mc desc nulls last);
 create index if not exists companies_ind on public.companies (c, ind);
+create index if not exists companies_sec on public.companies (sec);
 
 -- 2) 시세 이력: 적재할 때마다 종목별 (시세 기준일, 주가, 시가총액, PER, PBR)을 쌓는다. 180일 지난 것은 지운다.
 create table if not exists public.company_daily (
@@ -76,10 +81,19 @@ returns table (c text, b text, n bigint) language sql stable security invoker as
   select c, b, count(*) from public.companies group by c, b
 $$;
 
-create or replace function public.industry_counts(p_c text, p_b text)
+create or replace function public.sector_counts(p_c text, p_b text)
+returns table (sec text, n bigint) language sql stable security invoker as $$
+  select sec, count(*) from public.companies
+  where (p_c = 'ALL' or c = p_c) and (p_b = 'ALL' or c || '|' || b = p_b) and sec is not null
+  group by sec
+$$;
+
+-- p_s: 업종(대). 'ALL' = 전체
+create or replace function public.industry_counts(p_c text, p_b text, p_s text)
 returns table (ind text, n bigint) language sql stable security invoker as $$
   select ind, count(*) from public.companies
-  where (p_c = 'ALL' or c = p_c) and (p_b = 'ALL' or c || '|' || b = p_b) and ind is not null and ind <> ''
+  where (p_c = 'ALL' or c = p_c) and (p_b = 'ALL' or c || '|' || b = p_b) and (p_s = 'ALL' or sec = p_s)
+    and ind is not null and ind <> ''
   group by ind
 $$;
 
@@ -123,5 +137,5 @@ returns jsonb language sql stable security invoker as $$
   from public.companies where (p_c = 'ALL' or c = p_c) and (p_b = 'ALL' or c || '|' || b = p_b)
 $$;
 
-grant execute on function public.board_list(), public.industry_counts(text, text), public.industry_stats(text, text),
+grant execute on function public.board_list(), public.sector_counts(text, text), public.industry_counts(text, text, text), public.industry_stats(text, text),
   public.coverage_stats(text, text) to anon, authenticated;

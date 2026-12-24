@@ -1,4 +1,4 @@
-# data.json·etf.json이 바뀌어 main에 올라오면 Supabase DB에 다시 적재한다.
+# data.json·etf.json·sector_map.json이 바뀌어 main에 올라오면 Supabase DB에 다시 적재한다.
 # 저장소 Settings > Secrets and variables > Actions에 SUPABASE_DB_URL(Supabase의 Session pooler 연결 문자열)을
 # 넣기 전까지는 아무것도 하지 않고 끝난다. 화면(GitHub Pages)은 이 작업과 상관없이 계속 data.json으로 돈다.
 name: DB 적재
@@ -6,7 +6,7 @@ name: DB 적재
 on:
   push:
     branches: [main]
-    paths: ['data.json', 'etf.json', 'db/**', '.github/workflows/load-db.yml']
+    paths: ['data.json', 'etf.json', 'sector_map.json', 'db/**', '.github/workflows/load-db.yml']
   workflow_dispatch:
 
 concurrency:

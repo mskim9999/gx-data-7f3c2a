@@ -15,7 +15,7 @@
 
 | 표 | 내용 |
 |---|---|
-| `companies` | 기업 1줄씩. 정렬·필터용 계산 열과 화면용 원본 행(`r`) |
+| `companies` | 기업 1줄씩. 정렬·필터용 계산 열(업종(대) 포함)과 화면용 원본 행(`r`) |
 | `company_daily` | 날짜별 주가·시가총액·PER·PBR 기록(180일 보관) |
 | `etfs` | ETF 목록 |
 | `meta` | 기준일·환율 등 |
@@ -28,6 +28,13 @@
 2. 프로젝트의 **Connect** 화면에서 **Session pooler** 연결 문자열(비밀번호 포함)을 복사해
    이 저장소 **Settings > Secrets and variables > Actions**에 `SUPABASE_DB_URL`로 넣습니다.
    이 값은 쓰기 권한이 있으니 화면 코드나 채팅에 붙여 넣지 않습니다.
-3. **Actions > DB 적재 > Run workflow**로 한 번 돌립니다.
-4. 프로젝트 **Settings > API**의 Project URL과 공개 키(publishable 또는 anon)를 `api-config.js`에 넣습니다.
-   `service_role`·secret 키는 절대 넣지 않습니다.
+3. 이 구성을 main에 합칩니다. 합치면 `DB 적재`가 자동으로 한 번 돕니다.
+   (Actions의 **Run workflow** 버튼은 작업 파일이 main에 있어야 나타나므로, 합치기 전에는 쓸 수 없습니다.)
+4. 적재가 끝나면 프로젝트 **Settings > API**의 Project URL과 공개 키(publishable 또는 anon)를 `api-config.js`에 넣습니다.
+   `service_role`·secret 키는 절대 넣지 않습니다. 이때부터 화면이 DB에서 데이터를 받습니다.
+
+## 화면 필터를 바꿀 때
+
+필터·정렬·열을 `index.html`에 더하면 DB 쪽도 함께 바꿔야 결과가 같습니다.
+계산 열은 `db/build_rows.py`와 `db/schema.sql`, 조회 조건은 `index.html`의 'DB·API 모드' 부분(`SK`, `apiFilters`)입니다.
+DB를 이미 만든 뒤 열을 더할 때는 `schema.sql`에 `alter table ... add column if not exists`도 넣어야 합니다.
