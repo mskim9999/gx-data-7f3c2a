@@ -7,7 +7,7 @@
 import csv, json, math, os, sys
 
 ORD = {'US': 0, 'JP': 1, 'KR': 2, 'CN': 3}
-PRICE_BAD = {'KR|000300'}  # index.html과 같은 원천 오류 목록
+PRICE_BAD = set()  # index.html과 같은 원천 오류 목록('국가|티커'). 지금은 없다
 
 
 def num(v):
