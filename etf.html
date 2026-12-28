@@ -265,6 +265,7 @@ td.w{max-width:230px;overflow:hidden;text-overflow:ellipsis}
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dname"></aside>
 
+<script src="api-config.js"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id);
@@ -422,7 +423,28 @@ const tip = $('tip');
 document.addEventListener('mouseover', (e) => { const t = e.target.closest('th[data-tip]'); if (!t || !t.dataset.tip) { tip.hidden = true; return; } tip.textContent = t.dataset.tip; tip.hidden = false; const b = t.getBoundingClientRect(); tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, b.left)) + 'px'; tip.style.top = Math.min(innerHeight - tip.offsetHeight - 8, b.bottom - 18) + 'px'; });
 addEventListener('scroll', () => { tip.hidden = true; }, true);
 
-fetch('etf.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
+// ── 데이터 받기 ─────────────────────────────────────────────
+// api-config.js에 Supabase 주소와 공개 키가 있으면 DB의 읽기 전용 API(etfs 표, meta 표의 'etf')에서 받는다.
+// ETF는 수천 줄이라 전부 받아 화면에서 거르고 정렬한다(계산은 etf.json 방식과 같은 코드).
+// 설정이 비었거나 API가 응답하지 않으면 예전처럼 etf.json을 쓴다. 주소 끝에 ?json=1을 붙이면 etf.json만 쓴다(비교·점검용).
+const API = window.GX_API && GX_API.url && GX_API.key && !/[?&]json=1/.test(location.search) ? window.GX_API : null;
+async function fromApi() {
+  const base = API.url.replace(/\/+$/, '') + '/rest/v1/', hd = Object.assign({apikey: API.key}, API.key.startsWith('sb_') ? {} : {Authorization: 'Bearer ' + API.key});
+  const get = async (path, extra) => { const res = await fetch(base + path, {headers: Object.assign({}, hd, extra)}); if (!res.ok) throw new Error('API ' + res.status); return res; };
+  // 한 번에 받을 수 있는 줄 수에 한도가 있어, 첫 응답의 전체 건수를 보고 나머지를 나눠 받는다
+  const pg = (off, n) => get(`etfs?select=r&order=t.asc&offset=${off}` + (n ? '&limit=' + n : ''), off ? null : {Prefer: 'count=exact'});
+  const [meta, first] = await Promise.all([get('meta?k=eq.etf&select=v').then((r) => r.json()), pg(0)]);
+  const total = +(/\/(\d+)$/.exec(first.headers.get('content-range') || '') || [])[1], a = await first.json(), offs = [];
+  if (!meta.length || !total || !a.length) throw new Error('empty');
+  for (let o = a.length; o < total; o += a.length) offs.push(o);
+  const rest = await Promise.all(offs.map((o) => pg(o, a.length).then((r) => r.json())));
+  const rows = a.concat(...rest).map((x) => x.r);
+  if (rows.length !== total || new Set(rows.map((r) => r.t)).size !== total) throw new Error('incomplete');
+  rows.sort((x, y) => x.t < y.t ? -1 : x.t > y.t ? 1 : 0); // etf.json과 같은 줄 순서(티커순)
+  return Object.assign({}, meta[0].v, {rows});
+}
+const fromJson = () => fetch('etf.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+function start(d) {
   D = d; $('loading').hidden = true;
   $('snapd').textContent = d.asof; $('itot').textContent = nf.format(d.rows.length);
   $('n1').textContent = nf.format(d.n_listed); $('n2').textContent = nf.format(d.rows.length); $('n3').textContent = nf.format(d.n_excluded_name); $('n4').textContent = nf.format(d.n_excluded_cat); $('n5').textContent = d.asof; $('n6').textContent = d.collected;
@@ -432,7 +454,9 @@ fetch('etf.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.j
   $('fa').innerHTML = `<option value="ALL">전체 (${nf.format(d.rows.length)})</option>` + ACS.map((a) => `<option value="${a}">${a} (${nf.format(m.get(a) || 0)})</option>`).join('');
   const h = decodeURIComponent(location.hash.slice(1)).split('/'); if (['data', 'cat', 'notes'].includes(h[0])) view = h[0]; if (ACS.includes(h[1])) ac = h[1];
   conds = [{f: 0, o: '>=', v: ''}]; drawCF(); chips(); render();
-}).catch((e) => { $('loading').textContent = 'ETF 데이터를 불러오지 못했습니다 (' + e.message + ').'; });
+}
+if (API) $('loading').textContent = '데이터 서버에서 불러오는 중…';
+(API ? fromApi().catch((e) => { console.error(e); return fromJson(); }) : fromJson()).then(start).catch((e) => { $('loading').textContent = 'ETF 데이터를 불러오지 못했습니다 (' + e.message + ').'; });
 }
 </script>
 </body>
