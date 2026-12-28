@@ -5,7 +5,7 @@ name: DB 적재
 
 on:
   push:
-    branches: [main, db-api-system]
+    branches: [main]
     paths: ['data.json', 'etf.json', 'sector_map.json', 'db/**', '.github/workflows/load-db.yml']
   workflow_dispatch:
 
