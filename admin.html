@@ -72,6 +72,13 @@ tr.det td{background:var(--bg);white-space:normal;text-align:left;padding:12px 1
 .ind .pr{font-size:11.5px;font-weight:700;color:var(--acc);background:var(--acc2);border-radius:4px;text-align:center;padding:1px 0}
 .ind b{font-weight:600}.ind small{display:block;color:var(--sub);font-size:12px;line-height:1.45}
 .ind.off b{color:var(--sub);font-weight:400}
+.home{display:inline-block;margin:0 0 10px;font-size:13px;font-weight:600;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:5px 11px;background:var(--card)}
+.ind.lock{cursor:default}
+.thr{padding:0 0 7px 76px;font-size:12.5px;color:var(--sub);line-height:2.1}
+.thr span{display:inline-block;margin-right:10px}
+.thr input{width:64px;font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1px 4px;margin:0 3px;text-align:right}
+.thr input.chg{border-color:var(--acc);background:var(--acc2);font-weight:700}
+.thr em{font-style:normal;color:var(--acc);font-size:11.5px}
 .src{font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:3px;padding:0 4px;margin-left:4px;font-weight:400}
 .fb{display:inline-block;height:9px;border-radius:2px;background:var(--acc);vertical-align:middle;min-width:1px}
 tr.st{cursor:pointer}tr.st:hover{background:var(--acc2)}tr.st.on{background:var(--acc2)}
@@ -146,9 +153,11 @@ td.w,th.w{white-space:normal;text-align:left;min-width:260px}
     <button id="lbtn" style="font:inherit;font-weight:600;border:0;border-radius:6px;padding:9px 16px;background:var(--acc);color:var(--card);cursor:pointer">열기</button>
   </form>
   <p class="note" id="lmsg" style="margin-top:10px;min-height:1.5em"></p>
+  <p style="margin:6px 0 0;font-size:13px"><a href="./" style="color:var(--sub)">← 상장사 스크리너 홈으로</a></p>
 </div>
 
 <header hidden id="hd">
+  <a class="home" href="https://mskim9999.github.io/gx-data-7f3c2a/">← 상장사 스크리너 홈</a>
   <h1>투자 거장 선별 결과</h1>
   <div class="note">버핏·오닐·린치·파브라이의 책 기준을 데이터에 적용한 분석입니다. 투자 권유가 아닙니다. 관리자 전용 화면입니다. 내용을 외부에 옮기지 않습니다. <span id="built"></span></div>
   <nav>
@@ -178,8 +187,10 @@ td.w,th.w{white-space:normal;text-align:left;min-width:260px}
     <label class="chk"><input type="checkbox" id="cM" checked>시총 1,000억 원 이상·예상 이익 있음</label>
     <input type="search" id="q" placeholder="회사명·티커 검색">
     <span class="note" id="cnt"></span>
+    <span id="tverW" hidden>판정 기준 <span class="seg" id="tver" style="vertical-align:middle"><button data-v="o" class="on">원안</button><button data-v="e">수정본</button></span></span>
   </div>
   <div class="wrap"><table id="tb"><thead></thead><tbody></tbody></table></div>
+  <p class="note" id="tverN" hidden style="color:var(--acc);font-weight:600">수정본 기준으로 다시 판정한 통과 여부입니다(「거장별 지표」에서 바꾼 기준값과 켜고 끈 지표를 적용). 요약 탭은 원안 그대로이고, 이 표에는 예상 이익을 받은 1차 통과 종목만 있습니다.</p>
   <p class="note">행을 누르면 기준별 세부 판정이 펼쳐집니다. 머리글을 누르면 정렬됩니다. 예상 EPS 증가율·추정 인원은 Yahoo 집계 추정값, 할인율·상대강도는 계산값입니다.</p>
 </section>
 <section id="s4">
@@ -192,9 +203,9 @@ td.w,th.w{white-space:normal;text-align:left;min-width:260px}
       <label class="chk"><input type="checkbox" data-g="P">파브라이</label>
       <label>여러 명을 고르면 <select id="gmode"><option value="and">고른 거장 모두 충족</option><option value="or">한 명 이상 충족</option></select></label>
       <label>나라 <select id="gc"><option value="">전체</option><option value="US">미국</option><option value="JP">일본</option><option value="KR">한국</option><option value="CN">중국</option></select></label>
-      <button class="lnk" id="greset">기본값으로</button>
     </div>
-    <p class="note" style="margin:8px 0 0">지표 앞 숫자는 우선순위입니다. 책이 순서를 밝히지 않은 곳은 작성자의 해석으로 순서를 정했습니다. 체크를 끄면 그 지표는 적용하지 않습니다. 기본으로 켜진 지표를 모두 적용한 결과는 종목 표의 통과 판정과 같습니다. 자료가 없는 지표는 통과로 치지 않습니다.</p>
+    <div class="bar" style="margin:10px 0 0"><b>기준</b><div class="seg" id="gver"><button data-v="o" class="on">원안</button><button data-v="e">수정본</button></div><span class="note" id="gverS"></span><button class="lnk" id="greset" hidden>수정본을 원안으로 되돌리기</button></div>
+    <p class="note" style="margin:8px 0 0">지표 앞 숫자는 우선순위입니다. 책이 순서를 밝히지 않은 곳은 작성자의 해석으로 순서를 정했습니다. 체크를 끄면 그 지표는 적용하지 않습니다. 원안은 책 기준 그대로이며 종목 표의 통과 판정과 같습니다. 「수정본」을 누르면 지표를 켜고 끄거나 기준값(숫자)을 바꿀 수 있고, 그 결과가 아래 표와 「종목 표」 탭에 반영됩니다. 기준값을 바꾼 지표는 화면에 보이는 수치로 다시 판정하며, 화면에 없는 조건(자료 연수, 해마다 증가 여부 등)에 걸린 종목은 그대로 탈락으로 둡니다. 자료가 없는 지표는 통과로 치지 않습니다.</p>
   </div>
   <div class="ig" id="gind"></div>
   <div class="bar"><div class="seg" id="gview"><button data-v="step" class="on">단계별로 보기</button><button data-v="fail">걸러진 이유 종합</button><button data-v="res">조건에 맞는 기업</button></div><span class="note" id="gsum"></span></div>
@@ -271,6 +282,7 @@ function draw(){
 document.querySelector('#tb thead').onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(sk===k)sd=-sd;else{sk=k;sd=['c','t','n','sec'].includes(k)?1:-1}draw()};
 document.querySelector('#tb tbody').onclick=e=>{const tr=e.target.closest('tr.row');if(!tr)return;open=open===tr.dataset.id?null:tr.dataset.id;draw()};
 ['fc','fs','fn','cB','cL','cP','cO','cM'].forEach(i=>document.getElementById(i).onchange=draw);document.getElementById('q').oninput=draw;draw();
+const drawTable=draw;
 
 // 종목 펼침: 기업 개요(제품·수요자·점유율 조사) / 거장 판정 근거 / 주가 추이 탭
 let dTab='rs',rsTab='prod';
@@ -335,7 +347,9 @@ if(D.u){(()=>{
 document.getElementById('nb4').hidden=false;
 const u=D.u,V=u.v,N=u.n,GN={C:'공통 조건',B:'버핏',O:'오닐',L:'린치',P:'파브라이'},GO=['B','O','L','P'];
 const pos={};for(const g in u.order)u.order[g].forEach((k,j)=>pos[k]=[g,j]);
-const st=(k,i)=>u.f[pos[k][0]][i][pos[k][1]];
+const st0=(k,i)=>u.f[pos[k][0]][i][pos[k][1]];
+// 원안은 저장된 판정(st0), 수정본은 기준값을 바꾼 지표만 다시 계산한 판정(EFF)
+let ver='o';const EFF={};const st=(k,i)=>ver==='e'&&EFF[k]?EFF[k][i]:st0(k,i);
 const p0=(v,d=1)=>v==null?'—':(v*100).toFixed(d)+'%';
 const ps=(v,d=0)=>v==null?'—':(v>0?'+':'')+(v*100).toFixed(d)+'%';
 const nx=(v,d=1)=>v==null?'—':v.toLocaleString('ko-KR',{maximumFractionDigits:d});
@@ -411,26 +425,86 @@ function links(i){const c=V.c[i],t=encodeURIComponent(V.t[i]),ck=V.ck[i],ys=V.ys
   a.push('판정 기준: <button class="lnk" data-doc="0">기준과 데이터 대응 문서(책의 근거 줄 번호 포함)</button>');
   return '<div style="margin-top:12px"><h4 style="margin:0 0 4px;font-size:13px">근거 자료</h4><ul style="margin:0;padding-left:18px;font-size:13px">'+a.map(x=>`<li>${x}</li>`).join('')+'</ul><p class="note" style="margin:6px 0 0">재무 수치는 각 나라 공시에서 수집해 계산한 값입니다. 링크는 그 회사의 공시 목록·시세 화면으로 가며, 개별 수치가 적힌 문서로 바로 가지는 않습니다. 예상 이익은 Yahoo 집계 추정값입니다.</p></div>'}
 gDetail=r=>{const i=IX[r.c+'|'+r.t];if(i==null)return null;
-  const li=k=>{const s=st(k,i);return `<li class="g" style="margin:0 0 6px;list-style:none;display:grid;grid-template-columns:18px 1fr;gap:2px"><span class="${s==='1'?'y':s==='0'?'neg':'note'}" style="font-weight:700">${s==='1'?'○':s==='0'?'×':'?'}</span><span><b>${I[k].n}</b> <span class="${s==='0'?'neg':''}">${why(k,i)}</span><small style="display:block;color:var(--sub);font-size:12px;line-height:1.45">기준: ${I[k].r} · 자료: ${DB[k]||'—'}</small></span></li>`};
-  const grp=g=>{const on=u.order[g].filter(k=>u.on[k]),off=u.order[g].filter(k=>!u.on[k]);
-    return `<div><h4>${GN[g]} ${r[g]?'<span class="tag ok">통과</span>':'<span class="tag bad">탈락</span>'}</h4><ul style="padding:0">${on.map(li).join('')}</ul>`+(off.length?`<p class="note" style="margin:6px 0 3px">참고(판정에는 쓰지 않음)</p><ul style="padding:0;opacity:.8">${off.map(li).join('')}</ul>`:'')+'</div>'};
+  const li=k=>{const s=st(k,i);return `<li class="g" style="margin:0 0 6px;list-style:none;display:grid;grid-template-columns:18px 1fr;gap:2px"><span class="${s==='1'?'y':s==='0'?'neg':'note'}" style="font-weight:700">${s==='1'?'○':s==='0'?'×':'?'}</span><span><b>${I[k].n}</b> <span class="${s==='0'?'neg':''}">${why(k,i)}</span><small style="display:block;color:var(--sub);font-size:12px;line-height:1.45">기준: ${crit(k)} · 자료: ${DB[k]||'—'}</small></span></li>`};
+  const grp=g=>{const onK=u.order[g].filter(k=>on[k]),off=u.order[g].filter(k=>!on[k]);
+    return `<div><h4>${GN[g]} ${r[g]?'<span class="tag ok">통과</span>':'<span class="tag bad">탈락</span>'}</h4><ul style="padding:0">${onK.map(li).join('')}</ul>`+(off.length?`<p class="note" style="margin:6px 0 3px">참고(판정에는 쓰지 않음)</p><ul style="padding:0;opacity:.8">${off.map(li).join('')}</ul>`:'')+'</div>'};
   return `<div class="dg" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">${GO.map(grp).join('')}<div><h4>공통 조건</h4><ul style="padding:0">${u.order.C.map(li).join('')}</ul></div></div><p class="note" style="margin:10px 0 0">○ 통과, × 탈락, ? 자료 없음. 거장별 통과는 위 판정 지표와 공통 조건을 모두 넘어야 합니다. 수치는 모두 계산값이며 투자 권유가 아닙니다.</p>`+links(i)};
 document.getElementById('tb').addEventListener('click',e=>{const b=e.target.closest('button[data-doc]');if(!b)return;e.stopPropagation();document.querySelector('nav button[data-t="s3"]').click();show(+b.dataset.doc);window.scrollTo(0,0)});
 const HEAD=['c_mc','c_clean'],TAIL=['c_est','c_excl'];
-const sel={B:1,O:0,L:0,P:0},on=Object.assign({},u.on);let mode='and',view='step',ctry='',open=null,fq='',fn='f',flim=200,rk='mc',rd=-1,ropen=null;
+const sel={B:1,O:0,L:0,P:0},ORIG=Object.freeze(Object.assign({},u.on));let on=ORIG,mode='and',view='step',ctry='',open=null,fq='',fn='f',flim=200,rk='mc',rd=-1,ropen=null;
 const $=id=>document.getElementById(id),gs=()=>GO.filter(g=>sel[g]);
 const seq=g=>[...HEAD,...u.order[g],...TAIL].filter(k=>on[k]);
+// ---- 원안·수정본. 수정본: 지표를 켜고 끈 것(ed.on)과 바꾼 기준값(ed.p). 이 브라우저(localStorage)에만 저장한다.
+// 거장별 지표의 조정 값(수정본). p: [열쇠, 앞말, 기본값, 뒷말, 간격]. f(i,p): 화면 자료(V)로 다시 판정.
+const ge=(v,x)=>v!=null&&v>=x,le=(v,x)=>v!=null&&v<=x,gt=(v,x)=>v!=null&&v>x;
+const TH={
+c_mc:{p:[['a','시가총액',0.1,'조 원 이상',0.05]],f:(i,p)=>ge(V.mc[i],p.a)},
+b1:{p:[['a','평균 ROE',15,'% 이상',1],['b','최저 ROE',8,'% 이상',1]],f:(i,p)=>ge(V.roe[i],p.a/100)&&ge(V.roem[i],p.b/100)},
+b2:{p:[['a','부채비율이 업종 중앙값의',80,'% 이하',5],['b','또는 부채비율',80,'% 이하',5]],f:(i,p)=>V.fin[i]?true:(V.derm[i]!=null&&le(V.der[i],p.a/100*V.derm[i]))||le(V.der[i],p.b/100)},
+b3:{p:[['a','순이익률이 업종 중앙값의',1.2,'배 이상',0.1],['b','또는 순이익률',20,'% 이상',1]],f:(i,p)=>(V.npmm[i]!=null&&ge(V.npm[i],p.a*V.npmm[i]))||ge(V.npm[i],p.b/100)},
+b4c:{p:[['a','5년 FCF 합이 순이익 합의',70,'% 이상',5]],f:(i,p)=>V.nip[i]!=null&&V.nip[i]===V.nin[i]&&V.nin[i]>=(V.c[i]==='CN'?3:5)&&(V.fin[i]?true:ge(V.fni[i],p.a/100))},
+b4g:{p:[['a','순이익 연평균 증가율',0,'% 초과',1]],f:(i,p)=>gt(V.nig[i],p.a/100)},
+b5:{p:[['a','안전마진',25,'% 이상',5]],f:(i,p)=>V.fin[i]?ge(V.mosb[i],p.a/100):ge(V.moso[i],p.a/100)||ge(V.mosb[i],p.a/100)},
+o1:{p:[['a','순이익 증가율',25,'% 이상',5]],f:(i,p)=>V.qy[i]!=null?V.qy[i]>=p.a/100:ge(V.g1[i],p.a/100)},
+o1a:{p:[['a','직전 분기보다 높거나 증가율',50,'% 이상',5]],f:(i,p)=>V.qy[i]!=null&&V.qy1[i]!=null&&(V.qy[i]>V.qy1[i]||V.qy[i]>=p.a/100)},
+o2:{p:[['a','연 이익 증가율',25,'% 이상',5]],f:(i,p)=>V.c[i]==='CN'?ge(V.g1[i],p.a/100):ge(V.ag[i],p.a/100)},
+o3:{p:[['a','매출 증가율',25,'% 이상',5]],f:(i,p)=>V.qr[i]!=null?V.qr[i]>=p.a/100:ge(V.rg1[i],p.a/100)},
+o4:{p:[['a','최근 ROE',17,'% 이상',1]],f:(i,p)=>ge(V.roel[i],p.a/100)},
+o5:{p:[['a','상대강도',80,' 이상',5]],f:(i,p)=>ge(V.rs[i],p.a)},
+o5h:{p:[['a','52주 고가의',15,'% 이내',5]],f:(i,p)=>ge(V.hi[i],-p.a/100)},
+o6:{p:[['a','업종 순위',80,'점 이상',5]],f:(i,p)=>ge(V.ir[i],p.a)},
+op:{p:[['a','미국 종목 주가',20,'달러 이상',5]],f:(i,p)=>V.c[i]!=='US'||ge(V.px[i],p.a)},
+og:{p:[['a','내년 예상 EPS 증가율',0,'% 초과',1]],f:(i,p)=>gt(V.g1y[i],p.a/100)},
+l2b:{p:[['a','차입금이 자본의',50,'% 이하',5],['b','차입금을 모르면 부채비율',100,'% 이하',5],['c','금융업은 자기자본÷총자산',7.5,'% 이상',0.5]],f:(i,p)=>V.fin[i]?ge(V.eqa[i],p.c/100):V.de[i]!=null?V.de[i]<=p.a/100:le(V.der[i],p.b/100)},
+l3g:{p:[['a','이익 성장률',10,'% 이상',1],['b','최근 3년 중',2,'번 이상 증가',1]],f:(i,p)=>ge(V.lg[i],p.a/100)&&ge(V.up3[i],p.b)},
+l3p:{p:[['a','PER',40,' 미만',5],['b','PER÷성장률',1,' 이하',0.1]],f:(i,p)=>V.per[i]>0&&V.per[i]<p.a&&V.lg[i]!=null&&V.per[i]<=Math.min(V.lg[i],0.5)*100*p.b},
+lfg:{p:[['a','올해·내년 예상 EPS가 모두 늘고 평균',10,'% 이상',1]],f:(i,p)=>V.g0[i]>0&&V.g1y[i]>0&&ge(V.gf[i],p.a/100)},
+lfp:{p:[['a','올해 예상 PER',40,' 미만',5],['b','예상 PER÷예상 성장률',1,' 이하',0.1]],f:(i,p)=>V.fper[i]!=null&&V.gf[i]!=null&&V.fper[i]<p.a&&V.fper[i]<=V.gf[i]*100*p.b},
+l4:{p:[['a','재고 증가율이 매출 증가율 +',10,'%p 이하',5]],f:(i,p)=>V.inv[i]!=null&&V.qr[i]!=null?V.inv[i]<=V.qr[i]+p.a/100:true},
+lq:{p:[['a','최근 분기 순이익 감소',30,'% 이내',5]],f:(i,p)=>!((V.qd[i]??0)<=-p.a/100)},
+lthin:{p:[['a','추정 애널리스트',2,'명 이상(미만이면 실적 기준도 통과)',1]],f:(i,p)=>(V.na[i]??0)>=p.a||['l2b','l2c','l3g','l3p','l4','lcyc','c_clean'].every(k=>st0(k,i)==='1')},
+p1:{p:[['a','재무 자료',5,'년 이상',1],['b','중국은',3,'년 이상',1]],f:(i,p)=>ge(V.ny[i],V.c[i]==='CN'?p.b:p.a)},
+p3:{p:[['a','1차 할인율',50,'% 이상',5]],f:(i,p)=>ge(V.mosc[i],p.a/100)},
+p3x:{p:[['a','보정 할인율',50,'% 이상',5]],f:(i,p)=>ge(V.mos3[i],p.a/100)},
+pd:{p:[['a','3개월 수익률 −',20,'% 이하',5],['b','또는 52주 저가의',15,'% 이내',5],['c','또는 PER',5,' 이하',1],['d','또는 PBR',0.7,' 이하',0.1]],f:(i,p)=>le(V.r3m[i],-p.a/100)||le(V.flo[i],p.b/100)||(V.per[i]>0&&V.per[i]<=p.c)||(V.pbr[i]>0&&V.pbr[i]<=p.d)},
+p5:{p:[['a','평균 ROE',10,'% 이상',1],['b','5년 영업이익률 최저값',0,'% 초과',1]],f:(i,p)=>ge(V.roe[i],p.a/100)&&gt(V.opmm[i],p.b/100)},
+pg:{p:[['a','올해 예상 EPS −',10,'% 이하이면서 내년도 늘지 않으면 제외',5]],f:(i,p)=>!(V.g0[i]!=null&&V.g0[i]<=-p.a/100&&(V.g1y[i]??0)<=0)},
+};
+for(const k in TH)if(!pos[k])throw new Error('조정 값 정의에 없는 지표 '+k);
+const DEF={};for(const k in TH){DEF[k]={};TH[k].p.forEach(x=>DEF[k][x[0]]=x[2])}
+const GATE={b1:1,o1:1,o2:1,l3g:1};   // 화면 자료에 없는 조건(자료 연수, 해마다 증가, 흑자)이 있는 지표: 원안에서 그 조건에 걸린 종목은 탈락으로 둔다
+const ed={on:Object.assign({},u.on),p:{}};
+try{const s=JSON.parse(localStorage.getItem('gxAdminEdit')||'null');if(s){for(const k in ed.on)if(s.on&&(s.on[k]===0||s.on[k]===1))ed.on[k]=s.on[k];
+  for(const k in TH)if(s.p&&s.p[k]){const o={};TH[k].p.forEach(x=>{const v=s.p[k][x[0]];if(typeof v==='number'&&isFinite(v)&&v!==x[2])o[x[0]]=v});if(Object.keys(o).length)ed.p[k]=o}}}catch(_){}
+const save=()=>{try{localStorage.setItem('gxAdminEdit',JSON.stringify(ed))}catch(_){}};
+const pv=(k,a)=>ed.p[k]&&ed.p[k][a]!=null?ed.p[k][a]:DEF[k][a];
+const chgd=k=>!!(TH[k]&&ed.p[k]&&Object.keys(ed.p[k]).length);
+function recalc(k){if(!chgd(k)){delete EFF[k];return}const p=Object.assign({},DEF[k],ed.p[k]),f=TH[k].f,a=new Array(N);
+  for(let i=0;i<N;i++){const s=st0(k,i);a[i]=s==='-'?'-':GATE[k]&&s==='0'&&f(i,DEF[k])?'0':f(i,p)?'1':'0'}EFF[k]=a}
+for(const k in TH)recalc(k);
+const ptxt=k=>TH[k].p.map(x=>`${x[1]} ${pv(k,x[0])}${x[3]}`.replace('− ','−')).join(', ');
+const critT=k=>ver==='e'&&chgd(k)?I[k].r+' → 수정: '+ptxt(k):I[k].r;
+const crit=k=>ver==='e'&&chgd(k)?`<span class="tag warn">수정</span> ${ptxt(k)} <span class="note">(원안: ${I[k].r})</span>`:I[k].r;
+const passG=(g,i)=>seq(g).every(k=>st(k,i)==='1');
+function applyTable(){for(const r of R){const i=IX[r.c+'|'+r.t];if(r.B0==null){r.B0=r.B;r.O0=r.O;r.L0=r.L;r.P0=r.P}
+  for(const g of GO)r[g]=ver==='e'&&i!=null?(passG(g,i)?1:0):r[g+'0'];r.n3=r.B+r.L+r.P+r.O}drawTable()}
+function verNote(){const np=Object.keys(TH).filter(chgd).length,no=Object.keys(ORIG).filter(k=>ed.on[k]!==ORIG[k]).length,d=np||no;
+  $('gverS').textContent=ver==='e'?(d?`원안과 다른 곳: 기준값을 바꾼 지표 ${np}개, 켜고 끈 지표 ${no}개. 이 브라우저에 저장됩니다.`:'아직 원안과 같습니다. 아래에서 지표를 켜고 끄거나 숫자를 바꿔 보세요.'):'책 기준 그대로입니다. 원안은 고칠 수 없습니다.'+(d?` 저장된 수정본이 있습니다(기준값 ${np}개, 켜고 끈 지표 ${no}개).`:'')}
+function setVer(v){ver=v;on=v==='e'?ed.on:ORIG;open=null;ropen=null;
+  for(const id of ['gver','tver'])$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('greset').hidden=v!=='e';$('tverN').hidden=v!=='e';indPanel();draw();applyTable()}
 // 질문 창: 종목의 지표 판정을 글로 넘긴다(화면과 같은 계산)
 window.askIdx=i=>V.c[i]+'|'+V.t[i];
 window.askChecklist=key=>{const [c,t]=key.split('|');const i=V.c.findIndex((x,j)=>x===c&&String(V.t[j])===t);if(i<0)return '';
-  return Object.keys(u.order).map(g=>GN[g]+(V[g]!=null&&g!=='C'?(V[g][i]?' — 기본 지표 모두 통과':' — 기본 지표 중 못 넘은 것 있음'):'')+'\n'+u.order[g].map(k=>{const s=st(k,i);return `- ${I[k].n} [기준: ${I[k].r}] → ${s==='1'?'통과':s==='0'?'못 넘음':'판정 불가'}: ${why(k,i)}${on[k]?'':' (기본 꺼짐)'}`}).join('\n')).join('\n')};
+  return Object.keys(u.order).map(g=>GN[g]+(V[g]!=null&&g!=='C'?(V[g][i]?' — 기본 지표 모두 통과':' — 기본 지표 중 못 넘은 것 있음'):'')+'\n'+u.order[g].map(k=>{const s=st(k,i);return `- ${I[k].n} [기준: ${critT(k)}] → ${s==='1'?'통과':s==='0'?'못 넘음':'판정 불가'}: ${why(k,i)}${on[k]?'':' (기본 꺼짐)'}`}).join('\n')).join('\n')};
 const base=()=>{const a=[];for(let i=0;i<N;i++)if(!ctry||V.c[i]===ctry)a.push(i);return a};
 const nm=i=>`${esc(V.n[i])} <span class="note">${esc(V.t[i])}</span>`+(V.v[i]?` <span class="tag ${V.v[i]==='탈락'?'bad':V.v[i]==='주의'?'warn':'ok'}">${esc(V.v[i])}</span>`:'');
 const lab=k=>(pos[k][0]==='C'?'':GN[pos[k][0]]+' ')+I[k].n;
 
-function indPanel(){
-  const card=(g,keys)=>`<div class="card"><h3><span>${GN[g]}</span><span><button data-all="${g}" data-on="1">모두 켜기</button><button data-all="${g}" data-on="0">모두 끄기</button></span></h3>`+
-    keys.map(k=>`<label class="ind ${on[k]?'':'off'}"><input type="checkbox" data-k="${k}" ${on[k]?'checked':''}><span class="pr">${I[k].p}</span><span><b>${I[k].n}</b><span class="src">${I[k].s}</span><small>${I[k].r}</small></span></label>`).join('')+'</div>';
+function indPanel(){const E=ver==='e';
+  const thr=k=>!E||!TH[k]?'':'<div class="thr">'+TH[k].p.map(x=>{const v=pv(k,x[0]),c=v!==x[2];return `<span>${x[1]}<input type="number" step="${x[4]}" data-tk="${k}" data-tp="${x[0]}" value="${v}" class="${c?'chg':''}" aria-label="${I[k].n} ${x[1]}">${x[3]}${c?` <em>(원안 ${x[2]})</em>`:''}</span>`}).join('')+'</div>';
+  const card=(g,keys)=>`<div class="card"><h3><span>${GN[g]}</span>`+(E?`<span><button data-all="${g}" data-on="1">모두 켜기</button><button data-all="${g}" data-on="0">모두 끄기</button></span>`:'')+'</h3>'+
+    keys.map(k=>`<label class="ind ${on[k]?'':'off'} ${E?'':'lock'}"><input type="checkbox" data-k="${k}" ${on[k]?'checked':''} ${E?'':'disabled'}><span class="pr">${I[k].p}</span><span><b>${I[k].n}</b><span class="src">${I[k].s}</span><small>${I[k].r}</small></span></label>`+thr(k)).join('')+'</div>';
   $('gind').innerHTML=gs().map(g=>card(g,u.order[g])).join('')+card('C',u.order.C);
 }
 function funnel(g,b){let cur=b;const steps=[];for(const k of seq(g)){const pass=[],fail=[];let unk=0;for(const i of cur){const s=st(k,i);if(s==='1')pass.push(i);else{fail.push(i);if(s==='-')unk++}}steps.push({k,pass,fail,unk});cur=pass}return{steps,out:cur}}
@@ -449,7 +523,7 @@ function drawStep(){
   const b=base(),G=gs();let h='';const outs={};
   for(const g of G){const F=funnel(g,b);outs[g]=F.out;const n0=b.length||1;
     h+=`<div class="card"><h2>${GN[g]}: ${b.length.toLocaleString()}개에서 시작해 ${F.out.length.toLocaleString()}개가 남습니다</h2><div class="wrap" style="max-height:none"><table><thead><tr><th>단계</th><th class="l">우선순위</th><th class="l">지표</th><th class="w">기준</th><th>남은 종목</th><th class="l" style="min-width:130px"></th><th>이 단계에서 걸러짐</th><th>그중 자료 없음</th></tr></thead><tbody>`+
-    F.steps.map((s,j)=>{const o=open&&open.g===g&&open.k===s.k;let r=`<tr class="st ${o?'on':''}" data-g="${g}" data-k="${s.k}"><td>${j+1}</td><td class="l">${I[s.k].p}</td><td class="l"><b>${I[s.k].n}</b></td><td class="w">${I[s.k].r}</td><td><b>${s.pass.length.toLocaleString()}</b></td><td class="l"><span class="fb" style="width:${(s.pass.length/n0*120).toFixed(1)}px"></span></td><td class="${s.fail.length?'neg':''}">${s.fail.length?'−'+s.fail.length.toLocaleString():'0'}</td><td>${s.unk.toLocaleString()}</td></tr>`;
+    F.steps.map((s,j)=>{const o=open&&open.g===g&&open.k===s.k;let r=`<tr class="st ${o?'on':''}" data-g="${g}" data-k="${s.k}"><td>${j+1}</td><td class="l">${I[s.k].p}</td><td class="l"><b>${I[s.k].n}</b></td><td class="w">${crit(s.k)}</td><td><b>${s.pass.length.toLocaleString()}</b></td><td class="l"><span class="fb" style="width:${(s.pass.length/n0*120).toFixed(1)}px"></span></td><td class="${s.fail.length?'neg':''}">${s.fail.length?'−'+s.fail.length.toLocaleString():'0'}</td><td>${s.unk.toLocaleString()}</td></tr>`;
       if(o){const t=open.t,a=t==='p'?rank(s.pass,s.k):s.fail.slice().sort((x,y)=>(V.mc[y]??-1)-(V.mc[x]??-1));
         r+=`<tr class="det"><td colspan="8"><div class="bar"><div class="seg"><button data-ot="p" class="${t==='p'?'on':''}">살아남은 종목 ${s.pass.length.toLocaleString()}</button><button data-ot="f" class="${t==='f'?'on':''}">걸러진 종목 ${s.fail.length.toLocaleString()}</button></div><span class="note">${t==='p'?(I[s.k].val?'이 지표의 값이 좋은 순서입니다.'+(I[s.k].sus?' ROE가 300%를 넘는 종목은 원자료 확인이 필요해 맨 뒤에 둡니다.':''):'시가총액 순서입니다.'):'시가총액이 큰 순서입니다.'}</span></div>`+
           (a.length?`<div class="wrap" style="max-height:60vh"><table><thead><tr><th>순위</th><th class="l">나라</th><th class="l">종목</th><th>시총(조 원)</th><th class="w">${t==='p'?'남은 이유':'걸러진 이유'}</th></tr></thead><tbody>`+a.slice(0,open.lim).map((i,n)=>`<tr><td>${n+1}</td><td class="l">${CN[V.c[i]]}</td><td class="l">${nm(i)}</td><td>${nx(V.mc[i],2)}</td><td class="w">${why(s.k,i)}</td></tr>`).join('')+'</tbody></table></div>'+(a.length>open.lim?`<p style="margin:8px 0 0"><button class="lnk" data-more="1">${Math.min(200,a.length-open.lim)}개 더 보기</button> <span class="note">전체 ${a.length.toLocaleString()}개</span></p>`:''):'<p class="note">없습니다.</p>')+'</td></tr>'}
@@ -487,14 +561,16 @@ function drawRes(){
   const cell=(i,k)=>{const v=V[k][i];switch(k){case'c':return CN[v];case't':case'sec':return esc(v);case'n':return esc(v)+(V.v[i]?` <span class="tag ${V.v[i]==='탈락'?'bad':V.v[i]==='주의'?'warn':'ok'}">${esc(V.v[i])}</span>`:'');case'mc':return nx(v,2);case'per':return nx(v);case'rs':return nx(v,0);case'roe':return p0(v);case'B':case'O':case'L':case'P':return yn(v);default:return ps(v)}};
   $('gout').innerHTML=`<div class="card"><h2>켜 둔 지표를 ${G.length>1?(mode==='and'?'고른 거장 모두에서 ':'한 명 이상에서 '):''}모두 통과한 기업 ${a.length.toLocaleString()}개</h2>`+(a.length?'<div class="wrap"><table><thead><tr>'+RH.map(c=>`<th data-rk="${c[0]}" class="${c[2]||''}">${c[1]}${rk===c[0]?(rd<0?' ▼':' ▲'):''}</th>`).join('')+'</tr></thead><tbody>'+a.slice(0,1000).map(i=>`<tr class="row" data-i="${i}">`+RH.map(c=>`<td class="${c[2]||''} ${c[0]==='n'?'nm':''} ${['g0','g1y','hi'].includes(c[0])?sg(V[c[0]][i]):''}">${cell(i,c[0])}</td>`).join('')+'</tr>'+(ropen===i?`<tr class="det"><td colspan="${RH.length}">${checklist(i)}</td></tr>`:'')).join('')+'</tbody></table></div>':'<p class="note">조건에 맞는 기업이 없습니다. 지표를 몇 개 끄거나 「걸러진 이유 종합」에서 지표 1개만 못 넘은 종목을 보세요.</p>')+'<p class="note" style="margin:8px 0 0">머리글을 누르면 정렬됩니다. 행을 누르면 지표별 근거가 펼쳐집니다. 버핏·오닐·린치·파브라이 열은 기본 지표를 모두 적용한 통과 판정입니다. 책 기준을 데이터에 적용한 분석이며 투자 권유가 아닙니다.</p></div>';sizeDw($('gout'));pxMount($('gout'))}
 
-function draw(){const G=gs();$('gsum').textContent=G.length?G.map(g=>GN[g]+' 지표 '+u.order[g].filter(k=>on[k]).length+'개').join(' · ')+' · 공통 '+u.order.C.filter(k=>on[k]).length+'개 적용':'';(view==='step'?drawStep:view==='fail'?drawFail:drawRes)()}
+function draw(){verNote();const G=gs();$('gsum').textContent=G.length?G.map(g=>GN[g]+' 지표 '+u.order[g].filter(k=>on[k]).length+'개').join(' · ')+' · 공통 '+u.order.C.filter(k=>on[k]).length+'개 적용':'';(view==='step'?drawStep:view==='fail'?drawFail:drawRes)()}
 const S4=$('s4');
 S4.querySelectorAll('input[data-g]').forEach(x=>x.onchange=()=>{sel[x.dataset.g]=x.checked?1:0;open=null;indPanel();draw()});
 $('gmode').onchange=e=>{mode=e.target.value;draw()};$('gc').onchange=e=>{ctry=e.target.value;draw()};
-$('greset').onclick=()=>{Object.assign(on,u.on);indPanel();draw()};
+$('greset').onclick=()=>{if(ver!=='e')return;Object.assign(ed.on,ORIG);ed.p={};for(const k in EFF)delete EFF[k];save();open=null;indPanel();draw();applyTable()};
 $('gview').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;ropen=null;$('gview').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));draw()};
-$('gind').onchange=e=>{const k=e.target.dataset.k;if(!k)return;on[k]=e.target.checked?1:0;e.target.closest('.ind').classList.toggle('off',!on[k]);if(open&&!on[open.k])open=null;draw()};
-$('gind').onclick=e=>{const b=e.target.closest('button[data-all]');if(!b)return;u.order[b.dataset.all].forEach(k=>on[k]=+b.dataset.on);open=null;indPanel();draw()};
+$('gind').onchange=e=>{if(ver!=='e')return;const t=e.target,k=t.dataset.k,tk=t.dataset.tk;
+  if(tk){const a=t.dataset.tp,d=DEF[tk][a];let v=parseFloat(t.value);if(!isFinite(v))v=d;ed.p[tk]=ed.p[tk]||{};if(v===d)delete ed.p[tk][a];else ed.p[tk][a]=v;if(!Object.keys(ed.p[tk]).length)delete ed.p[tk];recalc(tk);save();indPanel();draw();applyTable();return}
+  if(!k)return;on[k]=t.checked?1:0;save();t.closest('.ind').classList.toggle('off',!on[k]);if(open&&!on[open.k])open=null;draw();applyTable()};
+$('gind').onclick=e=>{const b=e.target.closest('button[data-all]');if(!b||ver!=='e')return;u.order[b.dataset.all].forEach(k=>on[k]=+b.dataset.on);save();open=null;indPanel();draw();applyTable()};
 $('gout').onclick=e=>{let x;
   if(x=e.target.closest('button[data-ot]')){open.t=x.dataset.ot;open.lim=30;drawStep();return}
   if(e.target.closest('button[data-more]')){open.lim+=200;drawStep();return}
@@ -502,6 +578,7 @@ $('gout').onclick=e=>{let x;
   if(x=e.target.closest('th[data-rk]')){const k=x.dataset.rk;if(rk===k)rd=-rd;else{rk=k;rd=['c','t','n','sec'].includes(k)?1:-1}drawRes();return}
   if(x=e.target.closest('tr.st')){open=open&&open.g===x.dataset.g&&open.k===x.dataset.k?null:{g:x.dataset.g,k:x.dataset.k,t:'p',lim:30};drawStep();return}
   if(x=e.target.closest('tr.row')){const i=+x.dataset.i;ropen=ropen===i?null:i;view==='fail'?failTable():drawRes()}};
+$('gver').onclick=$('tver').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==ver)setVer(b.dataset.v)};$('tverW').hidden=false;
 indPanel();draw();
 })()}
 // 주가 추이: 기간별(1개월~10년) 주가 흐름. 10년은 주 단위, 1년 이하는 일 단위
